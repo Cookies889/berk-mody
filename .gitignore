@@ -1,0 +1,5 @@
+dist/
+*.tar
+token
+token-wgrywania
+__pycache__/

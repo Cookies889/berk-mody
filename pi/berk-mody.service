@@ -1,0 +1,12 @@
+[Unit]
+Description=Serwer modów Berka (lista i pliki dla aplikacji Berk Mody)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /home/rpi5/berk-mody/serwer.py 0.0.0.0 25580
+Restart=always
+RestartSec=5
+Nice=10
+
+[Install]
+WantedBy=default.target
