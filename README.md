@@ -1,6 +1,7 @@
 # Berk Mody
 
-Aplikacja dla graczy serwera Berk (Minecraft 1.21.1, NeoForge). Po uruchomieniu:
+Aplikacja dla graczy serwera Berk (Minecraft 1.21.1, NeoForge). Po uruchomieniu otwiera stronę w przeglądarce
+(działa tylko na Twoim komputerze, pod `127.0.0.1`) i:
 
 1. pobiera z serwera listę modów (`manifest.json` z sumami SHA-1),
 2. sprawdza, czy serwer gry działa i kto gra,
@@ -34,8 +35,12 @@ gh release create v1.0.1 dist/Berk-Mody.exe dist/berk-mody-linux --title "Berk M
 ## Opcje
 
 ```
+-konsola            stara wersja w terminalu, bez przeglądarki
+-bez-przegladarki   nie otwieraj przeglądarki, tylko wypisz adres strony
+-port <numer>       stały port strony (domyślnie losowy)
+-zostan             nie zamykaj się po zamknięciu karty
 -sprawdz            tylko sprawdź, niczego nie zmieniaj
--tak                napraw bez pytania
+-tak                napraw bez pytania (w terminalu)
 -zmien              wybierz instancję od nowa
 -folder <ścieżka>   wskaż instancję ręcznie
 -adres <url>        inny serwer z modami (domyślnie http://100.108.68.76:25580)

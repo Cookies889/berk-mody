@@ -25,7 +25,7 @@ import (
 )
 
 // wersjaAplikacji ustawia build: -ldflags "-X main.wersjaAplikacji=1.0.1"
-var wersjaAplikacji = "1.0.0"
+var wersjaAplikacji = "1.1.0"
 
 const domyslnyAdres = "http://100.108.68.76:25580"
 
@@ -64,7 +64,23 @@ func main() {
 	tylko := flag.Bool("sprawdz", false, "tylko sprawdź, niczego nie zmieniaj")
 	tak := flag.Bool("tak", false, "napraw bez pytania")
 	bezAkt := flag.Bool("bez-aktualizacji", false, "nie sprawdzaj nowej wersji aplikacji")
+	konsola := flag.Bool("konsola", false, "stara wersja w oknie terminala, bez przeglądarki")
+	bezPrzegladarki := flag.Bool("bez-przegladarki", false, "uruchom stronę, ale nie otwieraj przeglądarki")
+	port := flag.Int("port", 0, "stały port strony (domyślnie losowy)")
+	zostan := flag.Bool("zostan", false, "nie zamykaj się po zamknięciu karty")
+	karta := flag.Bool("karta", false, "otwórz stronę w zwykłej karcie przeglądarki zamiast w osobnym oknie")
+	flag.StringVar(&stalyLink, "staly-link", "", "do testów: stała końcówka adresu strony (32 znaki hex)")
+	flag.StringVar(&zrodloAktualizacji, "zrodlo-aktualizacji", zrodloAktualizacji, "do testów: adres z opisem najnowszego wydania")
 	flag.Parse()
+
+	if !*konsola && !*tylko && !*tak {
+		// W trybie strony aktualizację sprawdza i pokazuje strona (okno z postępem).
+		if exe, err := plikAplikacji(); err == nil {
+			os.Remove(exe + ".stara")
+		}
+		os.Exit(uruchomStrone(opcjeStrony{adres: *adres, folder: *folder, zmien: *zmien, otworz: !*bezPrzegladarki,
+			port: *port, zostan: *zostan, autoAkt: !*bezAkt, karta: *karta}))
+	}
 
 	if !*bezAkt {
 		if kod, uruchomiona := aktualizuj(); uruchomiona {
@@ -137,7 +153,9 @@ func uruchom(adresFlaga, folderFlaga string, zmien, tylkoSprawdz, bezPytania boo
 	ust.Folder = inst
 	zapiszUstawienia(ust)
 	dobrze("Instancja: " + inst)
-	sprawdzInstancje(inst, m)
+	for _, u := range sprawdzInstancje(inst, m) {
+		uwaga(u)
+	}
 
 	// 4. Porównanie
 	krok("Porównuję mody")
@@ -293,13 +311,9 @@ func maMods(s string) bool {
 }
 
 func wybierzInstancje(zapisana string, m *manifest) (string, error) {
-	if zapisana != "" && maMods(zapisana) {
-		return zapisana, nil
-	}
-	k := znajdzKandydatow(m)
-	prog := len(m.Mody) / 3
-	if len(k) > 0 && k[0].trafien >= prog && (len(k) == 1 || k[0].trafien > k[1].trafien*2) {
-		return k[0].sciezka, nil
+	wybrana, k := wykryjInstancje(zapisana, m)
+	if wybrana != "" {
+		return wybrana, nil
 	}
 	if len(k) == 0 {
 		fmt.Println("   Nie znalazłem żadnej instancji CurseForge ani Modrinth.")
@@ -327,27 +341,72 @@ func wybierzInstancje(zapisana string, m *manifest) (string, error) {
 	return "", errors.New("nie wybrano instancji z folderem mods")
 }
 
-// Ostrzeżenia o ustawieniach instancji CurseForge (wersja NeoForge, pamięć).
-func sprawdzInstancje(inst string, m *manifest) {
+// wykryjInstancje zwraca pewną instancję (albo "") i listę kandydatów.
+func wykryjInstancje(zapisana string, m *manifest) (string, []kandydat) {
+	k := znajdzKandydatow(m)
+	if zapisana != "" && maMods(zapisana) {
+		return zapisana, k
+	}
+	prog := len(m.Mody) / 3
+	if len(k) > 0 && k[0].trafien >= prog && (len(k) == 1 || k[0].trafien > k[1].trafien*2) {
+		return k[0].sciezka, k
+	}
+	return "", k
+}
+
+// folderInstancji przyjmuje ścieżkę instancji albo jej folderu mods.
+func folderInstancji(s string) string {
+	s = strings.Trim(strings.TrimSpace(s), `"`)
+	if s == "" {
+		return ""
+	}
+	if maMods(s) {
+		return filepath.Clean(s)
+	}
+	if filepath.Base(s) == "mods" && maMods(filepath.Dir(s)) {
+		return filepath.Dir(s)
+	}
+	return ""
+}
+
+// Ustawienia instancji CurseForge z minecraftinstance.json.
+type daneInstancji struct {
+	Nazwa  string `json:"name"`
+	Pamiec int    `json:"allocatedMemory"`
+	Loader struct {
+		Name string `json:"name"`
+	} `json:"baseModLoader"`
+}
+
+func czytajInstancje(inst string) (d daneInstancji, ok bool) {
 	b, err := os.ReadFile(filepath.Join(inst, "minecraftinstance.json"))
 	if err != nil {
-		return
+		return d, false
 	}
-	var d struct {
-		Pamiec int `json:"allocatedMemory"`
-		Loader struct {
-			Name string `json:"name"`
-		} `json:"baseModLoader"`
-	}
-	if json.Unmarshal(b, &d) != nil {
-		return
-	}
+	return d, json.Unmarshal(b, &d) == nil
+}
+
+// zlyLoader zwraca ostrzeżenie, gdy instancja ma inny loader niż serwer.
+func zlyLoader(d daneInstancji, m *manifest) string {
 	if m.Loader != "" && d.Loader.Name != "" && d.Loader.Name != m.Loader {
-		uwaga("Instancja ma " + d.Loader.Name + ", a serwer " + m.Loader + ". Zaimportuj paczkę od nowa.")
+		return "Instancja ma " + d.Loader.Name + ", a serwer " + m.Loader + ". Zaimportuj paczkę od nowa."
+	}
+	return ""
+}
+
+// Ostrzeżenia o ustawieniach instancji CurseForge (wersja NeoForge, pamięć).
+func sprawdzInstancje(inst string, m *manifest) (uwagi []string) {
+	d, ok := czytajInstancje(inst)
+	if !ok {
+		return
+	}
+	if u := zlyLoader(d, m); u != "" {
+		uwagi = append(uwagi, u)
 	}
 	if m.RamMB > 0 && d.Pamiec > 0 && d.Pamiec < m.RamMB {
-		uwaga(fmt.Sprintf("Instancja ma %d MB pamięci, zalecane %d MB. Zmień w CurseForge: profil > trzy kropki > Profile Options > Allocated Memory.", d.Pamiec, m.RamMB))
+		uwagi = append(uwagi, fmt.Sprintf("Instancja ma %d MB pamięci, zalecane %d MB. Zmień w CurseForge: profil > trzy kropki > Profile Options > Allocated Memory.", d.Pamiec, m.RamMB))
 	}
+	return
 }
 
 // ---------- porównanie ----------
@@ -461,6 +520,9 @@ func porownaj(inst string, m *manifest) (*wynikPorownania, error) {
 
 // ---------- naprawa ----------
 
+// naPostep (gdy ustawione) dostaje każdy skończony plik; używa go strona.
+var naPostep func(plik string, gotowe, razem int, bajty, wszystkie int64, err error)
+
 func napraw(inst, adres string, w *wynikPorownania) error {
 	folderMods := filepath.Join(inst, "mods")
 	kosz := filepath.Join(inst, "mody-wylaczone", time.Now().Format("2006-01-02_15-04"))
@@ -512,6 +574,10 @@ func napraw(inst, adres string, w *wynikPorownania) error {
 	var mu sync.Mutex
 	var pierwszyBlad error
 	gotowe := 0
+	var bajty int64
+	if naPostep != nil {
+		naPostep("", 0, len(zad), 0, razem, nil)
+	}
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, 4)
 	for _, z := range zad {
@@ -524,6 +590,12 @@ func napraw(inst, adres string, w *wynikPorownania) error {
 			mu.Lock()
 			defer mu.Unlock()
 			gotowe++
+			if err == nil {
+				bajty += z.p.Rozmiar
+			}
+			if naPostep != nil {
+				naPostep(z.p.Plik, gotowe, len(zad), bajty, razem, err)
+			}
 			if err != nil {
 				if pierwszyBlad == nil {
 					pierwszyBlad = err

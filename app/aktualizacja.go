@@ -19,6 +19,9 @@ import (
 // Repozytorium z wydaniami aplikacji (GitHub Releases).
 const repo = "Cookies889/berk-mody"
 
+// zrodloAktualizacji można podmienić flagą -zrodlo-aktualizacji (testy na lokalnym serwerze).
+var zrodloAktualizacji = "https://api.github.com/repos/" + repo + "/releases/latest"
+
 func nazwaPliku() string {
 	if runtime.GOOS == "windows" {
 		return "Berk-Mody.exe"
@@ -26,28 +29,26 @@ func nazwaPliku() string {
 	return "berk-mody-linux"
 }
 
-// aktualizuj sprawdza najnowsze wydanie na GitHubie. Gdy jest nowsze, podmienia
-// plik aplikacji i uruchamia nową wersję. Zwraca (kod, true), gdy nowa wersja
-// już się wykonała i ta ma się tylko zamknąć.
-func aktualizuj() (int, bool) {
-	exe, err := os.Executable()
-	if err != nil {
-		return 0, false
-	}
-	exe, _ = filepath.EvalSymlinks(exe)
-	os.Remove(exe + ".stara")
+type wydanie struct {
+	Wersja  string
+	Adres   string
+	Skrot   string
+	Rozmiar int64
+}
 
+// najnowszeWydanie zwraca wydanie nowsze od tej aplikacji albo nil, gdy takiego nie ma.
+func najnowszeWydanie() (*wydanie, error) {
 	c := &http.Client{Timeout: 8 * time.Second}
-	req, _ := http.NewRequest("GET", "https://api.github.com/repos/"+repo+"/releases/latest", nil)
+	req, _ := http.NewRequest("GET", zrodloAktualizacji, nil)
 	req.Header.Set("User-Agent", "berk-mody")
 	req.Header.Set("Accept", "application/vnd.github+json")
 	r, err := c.Do(req)
 	if err != nil {
-		return 0, false
+		return nil, err
 	}
 	defer r.Body.Close()
 	if r.StatusCode != 200 {
-		return 0, false
+		return nil, errors.New(r.Status)
 	}
 	var w struct {
 		Tag    string `json:"tag_name"`
@@ -55,27 +56,51 @@ func aktualizuj() (int, bool) {
 			Name   string `json:"name"`
 			URL    string `json:"browser_download_url"`
 			Digest string `json:"digest"`
+			Size   int64  `json:"size"`
 		} `json:"assets"`
 	}
-	if json.NewDecoder(r.Body).Decode(&w) != nil {
-		return 0, false
+	if err := json.NewDecoder(r.Body).Decode(&w); err != nil {
+		return nil, err
 	}
 	nowa := strings.TrimPrefix(w.Tag, "v")
 	if !nowsza(nowa, wersjaAplikacji) {
-		return 0, false
+		return nil, nil
 	}
-	var adres, skrot string
 	for _, a := range w.Assets {
 		if a.Name == nazwaPliku() {
-			adres, skrot = a.URL, strings.TrimPrefix(a.Digest, "sha256:")
+			return &wydanie{nowa, a.URL, strings.TrimPrefix(a.Digest, "sha256:"), a.Size}, nil
 		}
 	}
-	if adres == "" {
+	return nil, nil
+}
+
+// sciezkaStartu to plik, z którego aplikacja wystartowała. Liczona raz, bo po podmianie
+// pliku Linux wskazuje przez /proc/self/exe na przemianowaną starą kopię.
+var sciezkaStartu, bladSciezki = func() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(exe)
+}()
+
+func plikAplikacji() (string, error) { return sciezkaStartu, bladSciezki }
+
+// aktualizuj (tryb -konsola) sprawdza najnowsze wydanie na GitHubie. Gdy jest nowsze,
+// podmienia plik aplikacji i uruchamia nową wersję. Zwraca (kod, true), gdy nowa wersja
+// już się wykonała i ta ma się tylko zamknąć.
+func aktualizuj() (int, bool) {
+	exe, err := plikAplikacji()
+	if err != nil {
 		return 0, false
 	}
-
-	fmt.Println(pogrub("> Aktualizuję aplikację " + wersjaAplikacji + " -> " + nowa))
-	if err := podmien(exe, adres, skrot); err != nil {
+	os.Remove(exe + ".stara")
+	w, err := najnowszeWydanie()
+	if err != nil || w == nil {
+		return 0, false
+	}
+	fmt.Println(pogrub("> Aktualizuję aplikację " + wersjaAplikacji + " -> " + w.Wersja))
+	if err := podmien(exe, w, nil); err != nil {
 		uwaga("Nie udało się zaktualizować (" + err.Error() + "). Działam na starej wersji.")
 		return 0, false
 	}
@@ -93,8 +118,24 @@ func aktualizuj() (int, bool) {
 	return 0, true
 }
 
-func podmien(exe, adres, skrot string) error {
-	r, err := (&http.Client{Timeout: 5 * time.Minute}).Get(adres)
+// licznik przekazuje postęp pobierania (bajty) dalej.
+type licznik struct {
+	n      int64
+	razem  int64
+	postep func(n, razem int64)
+}
+
+func (l *licznik) Write(p []byte) (int, error) {
+	l.n += int64(len(p))
+	if l.postep != nil {
+		l.postep(l.n, l.razem)
+	}
+	return len(p), nil
+}
+
+// podmien pobiera nową wersję obok, sprawdza sumę i dopiero wtedy zamienia pliki.
+func podmien(exe string, w *wydanie, postep func(n, razem int64)) error {
+	r, err := (&http.Client{Timeout: 5 * time.Minute}).Get(w.Adres)
 	if err != nil {
 		return err
 	}
@@ -102,18 +143,22 @@ func podmien(exe, adres, skrot string) error {
 	if r.StatusCode != 200 {
 		return errors.New(r.Status)
 	}
+	razem := r.ContentLength
+	if razem <= 0 {
+		razem = w.Rozmiar
+	}
 	tmp := exe + ".nowa"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o755)
 	if err != nil {
 		return err
 	}
 	h := sha256.New()
-	n, err := io.Copy(io.MultiWriter(f, h), r.Body)
+	n, err := io.Copy(io.MultiWriter(f, h, &licznik{razem: razem, postep: postep}), r.Body)
 	f.Close()
 	if err == nil && n < 1<<20 {
 		err = errors.New("plik za mały")
 	}
-	if err == nil && skrot != "" && !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), skrot) {
+	if err == nil && w.Skrot != "" && !strings.EqualFold(hex.EncodeToString(h.Sum(nil)), w.Skrot) {
 		err = errors.New("zła suma pliku")
 	}
 	if err != nil {
@@ -121,6 +166,7 @@ func podmien(exe, adres, skrot string) error {
 		return err
 	}
 	// Działającego .exe nie da się nadpisać, ale da się go przemianować.
+	os.Remove(exe + ".stara")
 	if err := os.Rename(exe, exe+".stara"); err != nil {
 		os.Remove(tmp)
 		return err

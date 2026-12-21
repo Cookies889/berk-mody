@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Berk Mody</title>
+<link rel="icon" href="data:,">
+<script>
+document.documentElement.classList.add("js");
+(() => {
+  const k = "?k=" + encodeURIComponent(new URLSearchParams(location.search).get("k") || "");
+  const zakresy = {
+    "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    "latin-ext": "U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+  };
+  for (const [n, z] of Object.entries(zakresy)) {
+    const f = new FontFace("Jersey 10", `url(kroj/${n}.woff2${k}) format("woff2")`, { unicodeRange: z, display: "swap" });
+    document.fonts.add(f);
+    f.load().catch(() => {});
+  }
+})();
+</script>
+<style>
+:root{
+  color-scheme:dark;
+  --h:150;
+  --tlo:   oklch(17%   .010 var(--h));
+  --pole:  oklch(21%   .011 var(--h));
+  --linia: oklch(29%   .012 var(--h));
+  --tekst: oklch(95%   .008 var(--h));
+  --slaby: oklch(76%   .012 var(--h));
+  --cichy: oklch(62%   .012 var(--h));
+
+  --l:78%; --c:.16;
+  --ok:    oklch(var(--l) var(--c) 140);
+  --uwaga: oklch(var(--l) var(--c) 82);
+  --zle:   oklch(var(--l) var(--c) 28);
+  --xp:    oklch(86% .21 128);
+  --trawa: oklch(60% .15 138);
+
+  --wej: cubic-bezier(.16,1,.3,1);
+  --wyj: cubic-bezier(.4,0,1,1);
+  --wsp: cubic-bezier(.4,0,.2,1);
+  --cien: 2px 2px 0 oklch(12% .01 var(--h));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100dvh;display:flex;flex-direction:column;background:var(--tlo);color:var(--tekst);font:400 1.25rem/1.3 "Jersey 10",system-ui,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.aplikacja{flex:1 0 auto;display:flex;flex-direction:column;transform-origin:50% 40%;transition:transform .32s var(--wyj),opacity .32s var(--wyj)}
+.aplikacja.zwinieta{transform:scale(.92) translateY(12px);opacity:0}
+main{flex:1 0 auto;width:100%;max-width:560px;margin-inline:auto;padding:24px 20px 64px;display:flex;flex-direction:column;gap:40px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:2px solid var(--xp);outline-offset:3px}
+a{color:var(--tekst);text-underline-offset:3px}
+@media (hover:hover){a:hover{color:var(--xp)}}
+canvas,.piks{image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* góra */
+.pasek{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px}
+.logo{font-size:2rem;font-weight:700;letter-spacing:.02em;text-shadow:var(--cien);white-space:nowrap}
+.akt-przycisk{min-height:40px;padding:0 14px;font-size:1.125rem}
+.akt-przycisk .ik{width:20px;height:20px}
+
+/* karta serwera jak na liście serwerów w grze */
+.serwer{display:grid;grid-template-columns:48px 1fr auto;gap:4px 14px;align-items:center;padding:12px;background:var(--pole);box-shadow:inset 0 0 0 2px var(--linia)}
+.serwer canvas{grid-row:span 2;width:48px;height:48px}
+.serwer-nazwa{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.serwer-motd{grid-column:2 / 4;font-size:1.125rem;color:var(--slaby);min-width:0;overflow-wrap:anywhere}
+.serwer-motd b{font-weight:500;color:var(--tekst)}
+.serwer-stan{display:flex;align-items:center;gap:8px;font-size:1.125rem;color:var(--slaby);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ping{display:flex;align-items:flex-end;gap:1px;height:12px}
+.ping i{width:3px;background:var(--linia)}
+.ping i:nth-child(1){height:3px}.ping i:nth-child(2){height:5px}.ping i:nth-child(3){height:7px}.ping i:nth-child(4){height:9px}.ping i:nth-child(5){height:12px}
+.ping[data-s=ok] i{background:var(--ok)}
+.ping[data-s=zle] i:nth-child(1){background:var(--zle)}
+.serwer-wersja{font-size:1rem;color:var(--cichy)}
+
+/* werdykt */
+.wynik{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.znaczek{width:50px;height:50px}
+h1{font-size:clamp(2.25rem,9vw,2.875rem);line-height:1.1;font-weight:700;text-shadow:var(--cien);text-wrap:balance}
+.opis{color:var(--slaby);text-wrap:pretty;max-width:46ch}
+.akcje{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:6px}
+
+/* przyciski: płaskie bloki ze spodem, jak w grze, ale w naszych kolorach */
+button,.przycisk{font:inherit;font-weight:600;font-size:1.25rem;min-height:44px;padding:0 20px;border:0;border-radius:0;background:var(--pole);color:var(--tekst);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:inset 0 0 0 2px oklch(10% .01 var(--h)),inset 0 -5px 0 oklch(14% .01 var(--h)),inset 0 4px 0 oklch(30% .012 var(--h));
+  padding-bottom:3px;transition:transform .12s var(--wsp),background-color .15s var(--wsp)}
+button:active:not(:disabled),.przycisk:active{transform:translateY(2px)}
+.glowny{background:var(--trawa);text-shadow:1px 1px 0 oklch(30% .08 138);
+  box-shadow:inset 0 0 0 2px oklch(22% .06 138),inset 0 -5px 0 oklch(45% .13 138),inset 0 4px 0 oklch(70% .15 138)}
+.cichy{background:transparent;box-shadow:none;color:var(--slaby);padding:0 12px}
+button:disabled{opacity:.45;cursor:default}
+@media (hover:hover){
+  button:not(:disabled):not(.glowny):not(.cichy):hover{background:oklch(26% .012 var(--h))}
+  .glowny:not(:disabled):hover{background:oklch(67% .15 138)}
+  .cichy:not(:disabled):hover{color:var(--tekst)}
+}
+
+/* pasek jak pasek doświadczenia */
+.xp{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px}
+.xp-proc{font-size:1.625rem;font-weight:700;color:var(--xp);font-variant-numeric:tabular-nums;
+  text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000}
+.xp-tor{width:100%;height:12px;background:oklch(14% .01 var(--h));box-shadow:inset 0 0 0 2px #000;position:relative;overflow:hidden}
+.xp-tor i{position:absolute;inset:2px;background:var(--xp);transform-origin:left;transform:scaleX(0);transition:transform .3s var(--wsp)}
+.xp-tor::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/18 - 2px),#000 calc(100%/18 - 2px) calc(100%/18));pointer-events:none}
+.xp p{align-self:stretch;font-size:1.125rem;color:var(--slaby);font-variant-numeric:tabular-nums;text-align:center}
+
+/* sekcje */
+h2{display:flex;justify-content:space-between;gap:12px;font-size:1.125rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--cichy);padding-bottom:10px;border-bottom:2px solid var(--linia)}
+h2 span{font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--slaby)}
+ol,ul{list-style:none}
+.wiersz{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 0;border-bottom:2px solid var(--linia);position:relative}
+.wiersz .tresc{flex:1;min-width:0;display:flex;flex-direction:column;gap:0}
+.wiersz .tresc b{font-weight:500;overflow-wrap:anywhere}
+.wiersz .tresc span{font-size:1.125rem;color:var(--slaby);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.wiersz small{flex:none;font-size:1.125rem;color:var(--cichy);font-variant-numeric:tabular-nums;text-align:right}
+.wiersz[data-s=czeka] .tresc b{color:var(--slaby)}
+
+/* ikony pikselowe */
+.ik{flex:none;width:20px;height:20px;position:relative}
+.ik svg,.znaczek svg{width:100%;height:100%;display:block;overflow:visible;shape-rendering:crispEdges}
+.ik [data-g],.znaczek [data-g]{fill:currentColor}
+[data-s=ok]>.ik,.znaczek[data-s=ok],.slot[data-s=ok]{color:var(--ok)}
+[data-s=uwaga]>.ik,.znaczek[data-s=uwaga]{color:var(--uwaga)}
+[data-s=zle]>.ik,.znaczek[data-s=zle],.slot[data-s=zle]{color:var(--zle)}
+[data-s=czeka]>.ik{color:var(--linia)}
+.krec{color:var(--slaby)}
+.krec rect{animation:migaj .8s steps(1,end) infinite;opacity:.2}
+@keyframes migaj{0%{opacity:1}12.5%{opacity:.75}25%{opacity:.5}37.5%{opacity:.3}50%,100%{opacity:.2}}
+.nowe rect{animation:piksel .14s steps(1,end) both;animation-delay:calc(var(--i) * 18ms)}
+@keyframes piksel{from{opacity:0}to{opacity:1}}
+.nowe{animation:wskocz .3s var(--wej) both}
+@keyframes wskocz{from{transform:scale(.5)}to{transform:none}}
+
+/* lista modów: sloty jak w ekwipunku */
+.mody .wiersz{min-height:56px}
+.slot{flex:none;width:36px;height:36px;display:grid;place-items:center;position:relative;color:var(--cichy);background:oklch(13% .01 var(--h));
+  box-shadow:inset 2px 2px 0 oklch(9% .01 var(--h)),inset -2px -2px 0 oklch(30% .012 var(--h))}
+.slot .ik{width:20px;height:20px}
+.slot::before{content:"";position:absolute;inset:2px;background:var(--ok);opacity:.22;transform-origin:bottom;transform:scaleY(0)}
+.slot[data-s=trwa]::before{animation:napelniaj 1.4s steps(8,end) infinite}
+@keyframes napelniaj{to{transform:scaleY(1)}}
+.mody .wiersz::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--ok);transform:scaleX(0);transform-origin:left}
+.mody .wiersz.zrobiony::after{animation:podkresl .45s var(--wej) forwards,zgas .6s var(--wsp) .9s forwards}
+@keyframes podkresl{to{transform:scaleX(1)}}
+@keyframes zgas{to{opacity:0}}
+.mody .wiersz .tresc b{font-size:1.1875rem}
+.mody .wiersz.zrobiony .tresc span{color:var(--ok)}
+.iskra{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;background:var(--k);pointer-events:none;animation:iskra .55s var(--wej) forwards}
+@keyframes iskra{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.wiecej{margin-top:8px;align-self:flex-start}
+.mody{display:flex;flex-direction:column}
+
+/* pamięć */
+.pamiec{display:flex;flex-direction:column;gap:16px;padding:20px;background:var(--pole);box-shadow:inset 0 0 0 2px oklch(40% .08 82)}
+.pamiec-tytul{display:flex;align-items:center;gap:12px;font-size:1.625rem;font-weight:700;line-height:1.2;text-shadow:var(--cien)}
+.pamiec-tytul .ik{width:30px;height:30px;color:var(--uwaga)}
+.pamiec>p{color:var(--slaby);text-wrap:pretty}
+.miarka{display:flex;flex-direction:column;gap:6px;padding-top:4px}
+.miarka-tor{position:relative;height:20px;background:oklch(13% .01 var(--h));box-shadow:inset 0 0 0 2px #000}
+.miarka-ma{position:absolute;left:2px;top:2px;bottom:2px;background:var(--uwaga);transform-origin:left;width:calc(100% - 4px)}
+.miarka-cel{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1px;background:var(--ok)}
+.miarka-podpisy{position:relative;height:20px;font-size:1.125rem;font-variant-numeric:tabular-nums}
+.miarka-podpisy span{position:absolute;top:0;white-space:nowrap}
+.miarka-podpisy .p-ma{color:var(--uwaga)}
+.miarka-podpisy .p-cel{color:var(--ok)}
+.pamiec ol{display:flex;flex-direction:column;gap:10px;counter-reset:k}
+.pamiec li{display:flex;gap:12px;align-items:baseline;text-wrap:pretty}
+.pamiec li::before{counter-increment:k;content:counter(k);flex:none;width:24px;height:24px;display:grid;place-items:center;font-weight:700;font-size:1.125rem;background:oklch(13% .01 var(--h));box-shadow:inset 0 0 0 2px var(--linia);transform:translateY(-2px)}
+.pamiec kbd{font:inherit;font-weight:600;color:var(--tekst);background:oklch(26% .012 var(--h));padding:0 6px;white-space:nowrap}
+.uwagi{display:flex;flex-direction:column;gap:8px}
+.uwagi p{display:flex;gap:12px;align-items:baseline;color:var(--slaby);text-wrap:pretty}
+
+/* instancja */
+.instancja{display:flex;flex-direction:column;gap:16px}
+.inst-karta{display:grid;grid-template-columns:48px 1fr auto;gap:2px 14px;align-items:center}
+.inst-karta canvas{width:48px;height:48px;grid-row:span 3}
+.inst-karta b{font-weight:600;font-size:1.375rem;min-width:0;overflow-wrap:anywhere}
+.inst-cechy{display:flex;flex-wrap:wrap;gap:4px 6px;grid-column:2}
+.inst-cechy span{font-size:1.0625rem;padding:1px 8px;background:oklch(26% .012 var(--h));color:var(--slaby);white-space:nowrap}
+.inst-cechy span[data-s=uwaga]{color:var(--uwaga)}
+.inst-sciezka{grid-column:2 / 4;font-size:1.0625rem;color:var(--cichy);overflow-wrap:anywhere;padding-top:4px}
+.inst-karta button{grid-row:1 / 3;grid-column:3}
+#kandydaci{display:flex;flex-direction:column}
+#kandydaci button{justify-content:flex-start;text-align:left;background:transparent;box-shadow:none;border-bottom:2px solid var(--linia);padding:12px 0;font-weight:400;font-size:1.125rem;color:var(--slaby);overflow-wrap:anywhere;word-break:break-word;flex-direction:column;align-items:flex-start;gap:0}
+#kandydaci button b{display:block;color:var(--tekst);font-weight:600;font-size:1.25rem}
+@media (hover:hover){#kandydaci button:not(:disabled):hover{color:var(--tekst);background:transparent}}
+form{display:flex;flex-wrap:wrap;gap:8px}
+input{font:inherit;flex:1 1 240px;min-width:0;min-height:44px;padding:0 14px;border:0;border-radius:0;background:oklch(13% .01 var(--h));box-shadow:inset 0 0 0 2px var(--linia);color:var(--tekst)}
+input::placeholder{color:var(--cichy)}
+input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--zle)}
+#blad-folderu{font-size:1.125rem;color:var(--zle)}
+#blad-folderu:empty{display:none}
+
+/* ziemia na dole */
+.ziemia{position:relative;flex:none;margin-top:24px;height:calc(var(--kafel) * 4);--kafel:48px;overflow:hidden}
+.ziemia>canvas{position:absolute;left:0;bottom:0;height:calc(var(--kafel) * 4);width:auto}
+.ziemia .podpis{position:absolute;left:max(20px,calc(50% - 260px));bottom:calc(var(--kafel) * 1 + 12px);font-size:1.125rem;color:oklch(93% .03 70);text-shadow:2px 2px 0 oklch(22% .04 50);z-index:2}
+.kwiat{position:absolute;bottom:calc(var(--kafel) * 3);width:var(--kafel);height:var(--kafel);transform-origin:bottom;z-index:1}
+.kwiat.rosnie{animation:rosnij .48s steps(4,end) both;animation-delay:var(--o,0ms)}
+@keyframes rosnij{from{transform:scaleY(0)}to{transform:none}}
+
+/* okienko aktualizacji */
+.akt{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:var(--tlo)}
+.akt-okno{position:relative;width:min(400px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 24px 24px;background:var(--pole);box-shadow:inset 0 0 0 2px var(--linia);text-align:center;
+  transition:transform .36s var(--wej) .14s,opacity .36s var(--wej) .14s}
+.akt:not(.otwarte) .akt-okno{transform:scale(.88);opacity:0;transition-delay:0s;transition-timing-function:var(--wyj);transition-duration:.24s}
+.akt-okno.trzes{animation:trzes .42s steps(7,end)}
+@keyframes trzes{0%{transform:translate(0,0)}15%{transform:translate(-10px,5px)}30%{transform:translate(9px,-7px)}45%{transform:translate(-7px,-3px)}60%{transform:translate(6px,6px)}80%{transform:translate(-3px,2px)}100%{transform:none}}
+.akt::after{content:"";position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:2}
+.akt.blysk::after{animation:blysk .3s var(--wyj)}
+.fala{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px;box-shadow:inset 0 0 0 6px #f4f1ea;pointer-events:none;animation:fala .55s var(--wej) forwards}
+@keyframes fala{from{transform:scale(.3);opacity:1}to{transform:scale(3.2);opacity:0}}
+@keyframes blysk{0%{opacity:.7}100%{opacity:0}}
+.scena{position:relative;width:180px;height:170px;display:grid;place-items:center;perspective:640px}
+.cien-kostki{position:absolute;bottom:8px;left:50%;width:88px;height:10px;margin-left:-44px;background:#000;opacity:.35}
+.pompa{transform-style:preserve-3d}
+.kostka{position:relative;width:88px;height:88px;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-35deg)}
+.kostka.kreci{animation:obrot 3.2s linear infinite}
+@keyframes obrot{from{transform:rotateX(-24deg) rotateY(0)}to{transform:rotateX(-24deg) rotateY(360deg)}}
+.sciana{position:absolute;inset:0;background-size:100% 100%}
+.sciana i{position:absolute;inset:0;background:#fff;opacity:0}
+.s-przod{transform:translateZ(44px)}
+.s-tyl{transform:rotateY(180deg) translateZ(44px)}
+.s-prawa{transform:rotateY(90deg) translateZ(44px)}
+.s-lewa{transform:rotateY(-90deg) translateZ(44px)}
+.s-gora{transform:rotateX(90deg) translateZ(44px)}
+.s-dol{transform:rotateX(-90deg) translateZ(44px)}
+.zapalona .sciana i{animation:zapal 1.2s steps(1,end) forwards}
+@keyframes zapal{0%{opacity:0}12%{opacity:.85}26%{opacity:0}46%{opacity:.85}60%{opacity:0}76%{opacity:.85}86%{opacity:0}94%{opacity:.85}}
+.zapalona.pompa{animation:puchnij 1.2s var(--wsp) forwards}
+@keyframes puchnij{0%{transform:scale(1)}40%{transform:scale(1.05)}55%{transform:scale(1)}85%{transform:scale(1.1)}100%{transform:scale(1.16)}}
+.wybuchla .kostka,.wybuchla .cien-kostki{opacity:0;transition:opacity .06s}
+.odlamek{position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w) / -2);background:var(--k);pointer-events:none;animation:odlam var(--t) var(--wej) forwards}
+@keyframes odlam{to{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(var(--s));opacity:0}}
+.dym{position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w) / -2);background:var(--k);opacity:.75;pointer-events:none;transform:translate(var(--x0),var(--y0)) scale(.3);animation:dym var(--t) var(--wsp) forwards}
+@keyframes dym{to{transform:translate(var(--x),var(--y)) scale(1.5);opacity:0}}
+.po-wybuchu{position:absolute;inset:0;display:grid;place-items:center}
+.po-wybuchu .znaczek{width:70px;height:70px}
+.akt-proc{font-size:3.25rem;line-height:1;font-weight:700;color:var(--xp);font-variant-numeric:tabular-nums;text-shadow:3px 0 0 #000,-3px 0 0 #000,0 3px 0 #000,0 -3px 0 #000}
+.akt-okno .xp-tor{height:14px}
+.akt-okno h2{display:block;border:0;padding:0;font-size:1.625rem;letter-spacing:0;text-transform:none;color:var(--tekst);text-shadow:var(--cien)}
+.akt-okno p{color:var(--slaby);font-size:1.1875rem;font-variant-numeric:tabular-nums;min-height:1.5em}
+
+/* wejścia */
+.js .wjedz{animation:wjedz .3s var(--wej) both;animation-delay:var(--o,0ms)}
+@keyframes wjedz{from{opacity:0;transform:translateY(8px)}}
+
+/* gdy okno zatrzymuje animacje (niektóre podglądy), wszystko ma być widoczne od razu */
+.bez-ruchu *,.bez-ruchu *::before,.bez-ruchu *::after{animation:none!important}
+
+@media (max-width:480px){
+  main{gap:32px;padding-top:16px}
+  .ziemia{--kafel:32px}
+  .logo{font-size:1.625rem}
+  .akt-przycisk span:last-child{display:none}
+  .akt-przycisk{width:44px;min-height:44px;padding:0 0 3px}
+  .akcje{flex-direction:column;align-items:stretch;align-self:stretch}
+  .inst-karta{grid-template-columns:40px 1fr}
+  .inst-karta canvas{width:40px;height:40px}
+  .inst-karta button{grid-row:auto;grid-column:1 / 3;margin-top:10px}
+  .inst-sciezka{grid-column:1 / 3}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}
+  .krec rect{opacity:.6}
+}
+</style>
+</head>
+<body>
+<div class="aplikacja" id="aplikacja">
+<main>
+  <header class="pasek">
+    <p class="logo">Berk Mody</p>
+    <button class="akt-przycisk" id="akt-przycisk" aria-label="Sprawdź aktualizacje aplikacji"><span class="ik" id="akt-ikona" aria-hidden="true"></span><span id="akt-napis">Aktualizacje</span></button>
+  </header>
+  <p class="sr" id="akt-status" role="status"></p>
+
+  <section class="serwer" id="serwer" aria-label="Serwer gry" hidden>
+    <canvas id="serwer-ikona" width="16" height="16" aria-hidden="true"></canvas>
+    <p class="serwer-nazwa" id="serwer-nazwa"></p>
+    <p class="serwer-stan"><span id="serwer-gracze"></span><span class="ping" id="ping" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></p>
+    <p class="serwer-motd" id="serwer-motd"></p>
+  </section>
+
+  <section class="wynik" aria-live="polite">
+    <div class="znaczek" id="znaczek" aria-hidden="true"></div>
+    <h1 id="werdykt">Sprawdzam mody</h1>
+    <p class="opis" id="opis"></p>
+    <div class="xp" id="postep" hidden>
+      <span class="xp-proc" id="postep-proc">0%</span>
+      <div class="xp-tor" id="tor" role="progressbar" aria-label="Pobieranie modów" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      <p id="postep-tekst"></p>
+    </div>
+    <div class="akcje">
+      <button class="glowny" id="napraw" hidden>Napraw mody</button>
+      <a class="przycisk glowny" id="zip" hidden>Pobierz paczkę</a>
+      <button class="cichy" id="ponow" hidden>Sprawdź ponownie</button>
+    </div>
+  </section>
+
+  <section class="pamiec" id="pamiec" aria-labelledby="t-pamiec" hidden>
+    <p class="pamiec-tytul" id="t-pamiec"><span class="ik" id="pamiec-ik" aria-hidden="true"></span>Gra ma za mało pamięci</p>
+    <p id="pamiec-opis"></p>
+    <div class="miarka" aria-hidden="true">
+      <div class="miarka-tor"><i class="miarka-ma" id="miarka-ma"></i><i class="miarka-cel" id="miarka-cel"></i></div>
+      <div class="miarka-podpisy"><span class="p-ma" id="p-ma"></span><span class="p-cel" id="p-cel"></span></div>
+    </div>
+    <ol id="pamiec-kroki"></ol>
+  </section>
+
+  <div class="uwagi" id="uwagi" hidden></div>
+
+  <section class="mody" id="roznice" aria-labelledby="t-mody" hidden>
+    <h2 id="t-mody"><span class="t">Do zmiany</span><span id="ile"></span></h2>
+    <ul id="lista"></ul>
+    <button class="cichy wiecej" id="wiecej" hidden></button>
+  </section>
+
+  <section aria-labelledby="t-kroki">
+    <h2 id="t-kroki">Sprawdzanie</h2>
+    <ol id="kroki"></ol>
+  </section>
+
+  <section class="instancja" id="wybor" aria-labelledby="t-inst" hidden>
+    <h2 id="t-inst">Instancja</h2>
+    <div class="inst-karta" id="obecna" hidden>
+      <canvas id="inst-ikona" width="16" height="16" aria-hidden="true"></canvas>
+      <b id="inst-nazwa"></b>
+      <p class="inst-cechy" id="inst-cechy"></p>
+      <p class="inst-sciezka" id="folder"></p>
+      <button id="zmien">Zmień</button>
+    </div>
+    <div class="instancja" id="formularz" hidden>
+      <div id="kandydaci"></div>
+      <form id="recznie">
+        <input id="sciezka" aria-label="Ścieżka folderu instancji" aria-describedby="blad-folderu" placeholder="Albo wklej ścieżkę folderu" autocomplete="off" spellcheck="false">
+        <button>Wybierz</button>
+      </form>
+      <p id="blad-folderu" role="alert"></p>
+    </div>
+  </section>
+</main>
+<footer class="ziemia" id="ziemia">
+  <canvas id="ziemia-plotno" aria-hidden="true"></canvas>
+  <p class="podpis" id="podpis"></p>
+</footer>
+</div>
+
+<div class="akt" id="akt" hidden>
+  <div class="akt-okno" id="akt-okno" role="dialog" aria-modal="true" aria-labelledby="akt-tytul">
+    <div class="scena" id="scena" aria-hidden="true">
+      <div class="cien-kostki"></div>
+      <div class="pompa" id="pompa">
+        <div class="kostka kreci" id="kostka">
+          <div class="sciana s-przod"></div><div class="sciana s-tyl"></div><div class="sciana s-prawa"></div>
+          <div class="sciana s-lewa"></div><div class="sciana s-gora"></div><div class="sciana s-dol"></div>
+        </div>
+      </div>
+      <div class="po-wybuchu" id="po-wybuchu" hidden><div class="znaczek" id="akt-znaczek"></div></div>
+    </div>
+    <span class="akt-proc" id="akt-proc">0%</span>
+    <div class="xp-tor" id="akt-tor" role="progressbar" aria-label="Pobieranie aktualizacji" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    <h2 id="akt-tytul">Aktualizacja</h2>
+    <p id="akt-opis" aria-live="polite"></p>
+    <button id="akt-wroc" hidden>Wróć do aplikacji</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const parametry = new URLSearchParams(location.search);
+const klucz = "?k=" + encodeURIComponent(parametry.get("k") || "");
+const wOknie = parametry.get("okno") === "1"; // osobne okno aplikacji, które da się zmniejszać
+const ruch = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+// zywo(): ruch dozwolony i okno naprawdę odtwarza animacje (patrz klasa bez-ruchu na dole)
+const zywo = () => ruch && !document.documentElement.classList.contains("bez-ruchu");
+const czekaj = ms => new Promise(r => setTimeout(r, ruch ? ms : 0));
+const pauza = ms => new Promise(r => setTimeout(r, ms));
+const mb = b => (b / 1048576).toFixed(1).replace(".", ",") + " MB";
+const rozmiar = b => b >= 1048576 ? mb(b) : Math.max(1, Math.round(b / 1024)) + " kB";
+const gb = m => (m / 1024).toFixed(m % 1024 ? 1 : 0).replace(".", ",") + " GB";
+const odmiana = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? b : c;
+const el = (tag, cls, tekst) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tekst != null) e.textContent = tekst; return e; };
+const ostatni = f => f.split(/[\\/]/).filter(Boolean).pop() || f;
+
+// ---------- tekstury pikselowe (rysowane kodem, 16 x 16) ----------
+function los(ziarno) { let a = ziarno >>> 0 || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const wybierz = (r, kolory) => kolory[Math.floor(r() * kolory.length)];
+const ZIEMIA = ["#866043", "#79553a", "#966c4a", "#6b4a32", "#8a5f3f", "#5d3f2a"];
+const TRAWA = ["#5f9f34", "#6db23c", "#55902e", "#79c043", "#4d8529"];
+const KAMIEN = ["#7f7f7f", "#888888", "#747474", "#959595", "#6a6a6a", "#7a7a7a"];
+function kafel(g, ox, oy, rodzaj, r) {
+  const px = (x, y, k) => { g.fillStyle = k; g.fillRect(ox + x, oy + y, 1, 1); };
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    if (rodzaj === "trawa") {
+      const granica = 3 + (r() < .55 ? 1 : 0) + (r() < .18 ? 1 : 0);
+      px(x, y, y < granica ? wybierz(r, TRAWA) : wybierz(r, ZIEMIA));
+    } else if (rodzaj === "ziemia") px(x, y, r() < .04 ? "#9b9b9b" : wybierz(r, ZIEMIA));
+    else px(x, y, wybierz(r, KAMIEN));
+  }
+  if (rodzaj === "trawa") for (let x = 0; x < 16; x++) { // nierówny brzeg trawy
+    const d = 3 + Math.floor(r() * 3);
+    for (let y = 3; y < d; y++) px(x, y, wybierz(r, TRAWA));
+  }
+  if (rodzaj === "kamien" && r() < .35) { // ruda
+    const rudy = [["#2b2b2b", "#454545"], ["#d8af93", "#b98f73"], ["#f5e14b", "#c9a92b"], ["#5ee8d9", "#2aa89a"], ["#d6271e", "#9c1912"]];
+    const w = r(), [a, b] = rudy[w < .45 ? 0 : w < .7 ? 1 : w < .85 ? 2 : w < .93 ? 4 : 3];
+    for (let i = 0; i < 3; i++) {
+      const cx = 2 + Math.floor(r() * 11), cy = 2 + Math.floor(r() * 11);
+      px(cx, cy, a); px(cx + 1, cy, b); px(cx, cy + 1, b); if (r() < .6) px(cx + 1, cy + 1, a);
+    }
+  }
+}
+function plotno16(c, rysuj) { const g = c.getContext("2d"); c.width = 16; c.height = 16; rysuj(g); return c; }
+function trawaBok(c, z) { return plotno16(c, g => kafel(g, 0, 0, "trawa", los(z))); }
+function skrzynia(c) {
+  return plotno16(c, g => {
+    const r = los(7), D = ["#9c6b30", "#a8743a", "#8f6128", "#b07c41"];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = wybierz(r, D); g.fillRect(x, y, 1, 1); }
+    g.fillStyle = "#3c2a14"; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1); g.fillRect(0, 0, 1, 16); g.fillRect(15, 0, 1, 16); g.fillRect(1, 6, 14, 1);
+    g.fillStyle = "#c9c9c9"; g.fillRect(7, 5, 2, 4); g.fillStyle = "#6e6e6e"; g.fillRect(7, 8, 2, 1);
+  });
+}
+// cien: przyciemnienie ściany wypalone w teksturze (bez nakładek, które w 3D potrafią zgubić kolor)
+function tnt(bok, cien = 0) {
+  const c = document.createElement("canvas");
+  return plotno16(c, g => {
+    const r = los(bok ? 11 : 12);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let k;
+      if (!bok) k = (x === 0 || y === 0 || x === 15 || y === 15) ? "#a3241c" : (x > 5 && x < 10 && y > 5 && y < 10) ? (x > 6 && x < 9 && y > 6 && y < 9 ? "#2f2f2f" : "#9e9e9e") : wybierz(r, ["#e2ddd3", "#d6d0c4", "#ece8df"]);
+      else if (y >= 5 && y <= 10) k = wybierz(r, ["#ece8df", "#e2ddd3", "#f4f1ea"]);
+      else k = x % 4 === 0 ? "#9e2219" : wybierz(r, ["#db3a2a", "#cf3324", "#e64a37"]);
+      g.fillStyle = k; g.fillRect(x, y, 1, 1);
+    }
+    if (bok) {
+      const L = [["###", ".#.", ".#.", ".#."], ["#..#", "##.#", "#.##", "#..#"], ["###", ".#.", ".#.", ".#."]];
+      let x0 = 2; g.fillStyle = "#1e1e1e";
+      for (const lit of L) { lit.forEach((w, y) => [...w].forEach((z, x) => z === "#" && g.fillRect(x0 + x, 6 + y, 1, 1))); x0 += lit[0].length + 1; }
+    }
+    if (cien) { g.fillStyle = `rgba(0,0,0,${cien})`; g.fillRect(0, 0, 16, 16); }
+  }).toDataURL();
+}
+function kwiat(c, z) {
+  return plotno16(c, g => {
+    const r = los(z), platki = wybierz(r, [["#e8d636", "#c9b52a"], ["#e0433a", "#b3302a"], ["#7ab6f5", "#4f8fd6"], ["#f2f2f2", "#cfcfcf"]]);
+    const x0 = 6 + Math.floor(r() * 4), wys = 5 + Math.floor(r() * 3);
+    g.fillStyle = "#3f7a26"; for (let y = 16 - wys; y < 16; y++) g.fillRect(x0, y, 1, 1);
+    g.fillRect(x0 - 1, 13, 1, 1); g.fillRect(x0 + 1, 12, 1, 1);
+    const t = 16 - wys - 2;
+    g.fillStyle = platki[0]; g.fillRect(x0 - 1, t, 3, 1); g.fillRect(x0, t - 1, 1, 3);
+    g.fillStyle = platki[1]; g.fillRect(x0 - 1, t - 1, 1, 1); g.fillRect(x0 + 1, t + 1, 1, 1);
+    g.fillStyle = "#f2c230"; g.fillRect(x0, t, 1, 1);
+  });
+}
+
+// ---------- ziemia na dole strony ----------
+let kwiatyWyrosly = false;
+function rysujZiemie() {
+  // stała liczba kolumn (do 3072 px szerokości), skalę robi CSS przez --kafel
+  const z = $("ziemia"), kol = 64, c = $("ziemia-plotno"), g = c.getContext("2d");
+  c.width = kol * 16; c.height = 64;
+  const r = los(2024);
+  for (let x = 0; x < kol; x++) { // źdźbła na trawie
+    for (let i = 0; i < 3; i++) if (r() < .5) {
+      const bx = x * 16 + Math.floor(r() * 15), h = 1 + Math.floor(r() * 3);
+      g.fillStyle = wybierz(r, TRAWA); g.fillRect(bx, 16 - h, 1, h);
+    }
+    kafel(g, x * 16, 16, "trawa", los(100 + x));
+    kafel(g, x * 16, 32, "ziemia", los(300 + x));
+    kafel(g, x * 16, 48, "kamien", los(500 + x));
+  }
+  z.querySelectorAll(".kwiat").forEach(e => e.remove());
+  const rk = los(77), ile = 24, zajete = new Set();
+  for (let i = 0; i < ile; i++) {
+    const x = Math.floor(rk() * kol); if (zajete.has(x)) continue; zajete.add(x);
+    const c2 = kwiat(document.createElement("canvas"), 900 + x);
+    c2.className = "kwiat piks"; c2.style.left = `calc(var(--kafel) * ${x})`; c2.style.setProperty("--o", Math.min(i, 8) * 70 + "ms");
+    c2.hidden = !kwiatyWyrosly; c2.setAttribute("aria-hidden", "true");
+    z.append(c2);
+  }
+}
+function kwiaty(tak) {
+  const nowe = tak && !kwiatyWyrosly;
+  kwiatyWyrosly = tak;
+  $("ziemia").querySelectorAll(".kwiat").forEach(e => { e.hidden = !tak; e.classList.toggle("rosnie", nowe && ruch); });
+}
+
+// ---------- ikony pikselowe ----------
+const GLIFY = {
+  ok:      ["..........", "..........", "........##", ".......##.", "......##..", "##...##...", ".##.##....", "..###.....", "...#......", ".........."],
+  uwaga:   ["....##....", "....##....", "....##....", "....##....", "....##....", "....##....", "..........", "....##....", "....##....", ".........."],
+  zle:     ["..........", ".##....##.", "..##..##..", "...####...", "....##....", "...####...", "..##..##..", ".##....##.", "..........", ".........."],
+  pobierz: ["....##....", "....##....", "....##....", ".##.##.##.", "..######..", "...####...", "....##....", "..........", ".########.", ".########."],
+  podmien: ["..........", "......#...", ".########.", "......#...", "..........", "...#......", ".########.", "...#......", "..........", ".........."],
+  odloz:   ["..........", "..........", "..........", "..........", ".########.", ".########.", "..........", "..........", "..........", ".........."],
+  dodatek: ["..........", "....##....", "....##....", "....##....", ".########.", ".########.", "....##....", "....##....", "....##....", ".........."],
+  odswiez: ["...####...", "..#....#.#", ".#......##", ".#.....###", ".#........", "........#.", "###.....#.", "##......#.", "#.#....#..", "...####..."]
+};
+function svgGlif(nazwa) {
+  let s = '<svg viewBox="0 0 10 10">', i = 0;
+  GLIFY[nazwa].forEach((w, y) => [...w].forEach((z, x) => { if (z === "#") s += `<rect data-g x="${x}" y="${y}" width="1" height="1" style="--i:${i++}"/>`; }));
+  return s + "</svg>";
+}
+function svgKrec() {
+  const p = [[4, 0], [7, 1], [8, 4], [7, 7], [4, 8], [1, 7], [0, 4], [1, 1]];
+  return '<svg viewBox="0 0 10 10" class="krec">' + p.map(([x, y], i) => `<rect x="${x}" y="${y}" width="2" height="2" style="animation-delay:${i * 100 - 800}ms" fill="currentColor"/>`).join("") + "</svg>";
+}
+// stan: czeka, trwa, ok, uwaga, zle; typ: glif rodzaju zmiany przy stanie czeka.
+function ikona(box, stan, typ) {
+  if (box.dataset.s === stan && box.dataset.t === (typ || "")) return;
+  const bylo = box.dataset.s;
+  box.dataset.s = stan; box.dataset.t = typ || "";
+  const host = box.classList.contains("slot") ? (box.firstElementChild || box.appendChild(el("span", "ik"))) : box;
+  if (stan === "czeka") host.innerHTML = typ ? svgGlif(typ) : '<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1"/></svg>';
+  else if (stan === "trwa") host.innerHTML = svgKrec();
+  else host.innerHTML = svgGlif(stan);
+  const nowe = bylo && bylo !== stan && ruch && !["czeka", "trwa"].includes(stan);
+  host.classList.remove("nowe"); void host.offsetWidth; host.classList.toggle("nowe", !!nowe);
+}
+function iskry(box, kolory, n = 7) {
+  if (!zywo()) return;
+  for (let i = 0; i < n; i++) {
+    const s = el("i", "iskra"), kat = (i / n) * Math.PI * 2 + Math.random() * .6, d = 18 + Math.random() * 16;
+    s.style.cssText = `--k:${kolory[i % kolory.length]};--x:${Math.cos(kat) * d}px;--y:${Math.sin(kat) * d - 6}px;--r:${Math.round(Math.random() * 180)}deg`;
+    box.append(s); setTimeout(() => s.remove(), 600);
+  }
+}
+
+// ---------- kroki sprawdzania ----------
+const KROKI = [["lista", "Lista modów"], ["gra", "Serwer gry"], ["inst", "Instancja"], ["mody", "Mody"]];
+const krok = {};
+for (const [id, nazwa] of KROKI) {
+  const li = el("li", "wiersz"), ik = el("span", "ik"), tr = el("div", "tresc");
+  ik.setAttribute("aria-hidden", "true");
+  const opis = el("span");
+  tr.append(el("b", "", nazwa), opis);
+  li.append(ik, tr);
+  $("kroki").append(li);
+  krok[id] = { li, ik, opis, nazwa };
+}
+function ustawKrok(id, stan, opis) {
+  const k = krok[id];
+  k.li.dataset.s = stan;
+  ikona(k.ik, stan);
+  k.opis.textContent = opis || "";
+  k.li.setAttribute("aria-label", `${k.nazwa}: ${({ czeka: "czeka", trwa: "sprawdzam", ok: "w porządku", uwaga: "uwaga", zle: "błąd" })[stan]}${opis ? ", " + opis : ""}`);
+}
+function zerujKroki() { for (const [id] of KROKI) ustawKrok(id, "czeka"); }
+
+function znaczek(stan) {
+  const z = $("znaczek");
+  if (!stan) { z.hidden = true; delete z.dataset.s; z.innerHTML = ""; return; }
+  z.hidden = false;
+  ikona(z, stan);
+}
+function werdykt(tekst, opis) {
+  $("werdykt").textContent = tekst;
+  $("opis").textContent = opis || "";
+  $("opis").hidden = !opis;
+}
+
+// ---------- lista modów do zmiany ----------
+const ROD = { pobierz: "pobiorę", podmien: "podmienię na nowszy", odloz: "odłożę do mody-wylaczone", dodatek: "pobiorę dodatek" };
+const W_TOKU = { pobierz: "pobieram", podmien: "podmieniam", odloz: "odkładam", dodatek: "pobieram" };
+const ZROBIONE = { pobierz: "pobrane", podmien: "podmienione", odloz: "odłożone do mody-wylaczone", dodatek: "dodatek pobrany" };
+const ISKRY = ["#6db23c", "#866043", "#79c043", "#5d3f2a"];
+let wiersze = new Map(), rozwinieta = false, zrobione = 0;
+const POKAZ = 6;
+function odhacz(w, stan) {
+  if (stan === "trwa") { ikona(w.ik, "trwa"); w.opis.textContent = W_TOKU[w.typ]; return; }
+  ikona(w.ik, stan);
+  w.opis.textContent = stan === "ok" ? ZROBIONE[w.typ] : stan === "zle" ? "nie udało się" : ROD[w.typ];
+  if (stan === "ok") {
+    zrobione++;
+    w.li.classList.add("zrobiony");
+    iskry(w.ik, ISKRY);
+    $("ile").textContent = `${zrobione} z ${wiersze.size}`;
+  }
+}
+function budujListe(s) {
+  wiersze = new Map(); zrobione = 0;
+  const nowe = [];
+  const dodaj = (typ, pliki) => pliki.forEach(p => {
+    const li = el("li", "wiersz"), ik = el("span", "slot"), tr = el("div", "tresc");
+    ik.setAttribute("aria-hidden", "true");
+    ikona(ik, "czeka", typ);
+    const opis = el("span", "", ROD[typ]);
+    tr.append(el("b", "", p.plik), opis);
+    li.append(ik, tr, el("small", "", p.rozmiar ? rozmiar(p.rozmiar) : ""));
+    nowe.push(li);
+    wiersze.set(ostatni(p.plik), { li, ik, typ, opis });
+  });
+  dodaj("pobierz", s.brakujace);
+  dodaj("podmien", s.zmienione);
+  dodaj("odloz", s.zbedne);
+  dodaj("dodatek", s.dodatki);
+  nowe.forEach((li, i) => { li.classList.add("wjedz"); li.style.setProperty("--o", Math.min(i, 7) * 45 + "ms"); });
+  $("lista").replaceChildren(...nowe);
+  $("t-mody").firstElementChild.textContent = "Do zmiany";
+  $("ile").textContent = nowe.length || "";
+  $("roznice").hidden = !nowe.length;
+  rozwinieta = false;
+  zwijaj();
+}
+function zwijaj() {
+  const li = [...$("lista").children];
+  li.forEach((w, i) => w.hidden = !rozwinieta && i >= POKAZ);
+  $("wiecej").hidden = li.length <= POKAZ;
+  $("wiecej").textContent = rozwinieta ? "Zwiń" : `Pokaż wszystkie (${li.length})`;
+}
+$("wiecej").onclick = () => { rozwinieta = !rozwinieta; zwijaj(); };
+// Pliki idą po 4 naraz w kolejności listy, więc „w toku” są pierwsze nieskończone.
+function wToku() {
+  let n = 0;
+  for (const w of wiersze.values()) {
+    if (w.typ === "odloz" || ["ok", "zle"].includes(w.ik.dataset.s)) continue;
+    if (n++ < 4) { if (w.ik.dataset.s !== "trwa") odhacz(w, "trwa"); }
+    else if (w.ik.dataset.s !== "czeka") { ikona(w.ik, "czeka", w.typ); w.opis.textContent = ROD[w.typ]; }
+  }
+}
+
+let naprawiam = false, poNaprawie = false, numer = 0;
+
+async function api(sciezka, opcje) {
+  const r = await fetch(sciezka + (sciezka.includes("?") ? "&" + klucz.slice(1) : klucz), opcje);
+  if (!r.ok) throw new Error((await r.text()).trim() || "Błąd " + r.status);
+  return r.json();
+}
+
+// ---------- karta serwera ----------
+function kartaSerwera(s) {
+  const g = s.gra, k = $("serwer");
+  k.hidden = !s.paczka;
+  if (!s.paczka) return;
+  $("serwer-nazwa").textContent = s.paczka;
+  const ping = $("ping");
+  if (!g) { ping.dataset.s = ""; $("serwer-gracze").textContent = ""; $("serwer-motd").textContent = `Paczka ${s.wersja}`; return; }
+  ping.dataset.s = g.dziala ? "ok" : "zle";
+  $("serwer-gracze").textContent = g.dziala ? `${g.online}/${g.max}` : "offline";
+  const m = $("serwer-motd");
+  if (!g.dziala) m.replaceChildren("Serwer nie odpowiada, paczka " + s.wersja);
+  else if (g.gracze.length) m.replaceChildren("Gra: ", el("b", "", g.gracze.join(", ")), `, paczka ${s.wersja}`);
+  else m.replaceChildren(`Nikt teraz nie gra, paczka ${s.wersja}`);
+  k.setAttribute("aria-label", `Serwer gry ${s.paczka}: ${g.dziala ? `działa, ${g.online} z ${g.max} graczy` : "nie odpowiada"}`);
+}
+
+// ---------- pamięć ----------
+function kartaPamieci(s) {
+  const p = s.pamiec, k = $("pamiec");
+  k.hidden = !p;
+  if (!p) return;
+  const skala = Math.max(8192, Math.ceil((p.zalecane + 1024) / 1024) * 1024);
+  $("pamiec-opis").textContent = `Przy ${s.modowWPaczce} modach ${gb(p.ma)} to za mało: gra może się zacinać albo wyłączać. Daj jej ${gb(p.zalecane)}.`;
+  $("miarka-ma").style.transform = `scaleX(${p.ma / skala})`;
+  $("miarka-cel").style.left = (p.zalecane / skala * 100) + "%";
+  $("p-ma").textContent = `teraz ${gb(p.ma)}`; $("p-ma").style.left = "0";
+  $("p-cel").textContent = `potrzeba ${gb(p.zalecane)}`;
+  $("p-cel").style.left = (p.zalecane / skala * 100) + "%"; $("p-cel").style.transform = "translateX(-50%)";
+  const nazwa = s.instancja?.nazwa || "Berk";
+  const kroki = [
+    ["Otwórz CurseForge i wejdź w paczkę ", ["kbd", nazwa], "."],
+    ["Kliknij ", ["kbd", "trzy kropki"], " obok przycisku ", ["kbd", "Play"], " i wybierz ", ["kbd", "Profile Options"], "."],
+    ["Przy ", ["kbd", "Allocated Memory"], " przesuń suwak na ", ["kbd", `${p.zalecane} MB`], ". Gdy suwak jest szary, najpierw wyłącz ", ["kbd", "Use System Memory Settings"], "."],
+    ["Zamknij okno i uruchom grę od nowa."]
+  ];
+  $("pamiec-kroki").replaceChildren(...kroki.map(cz => { const li = el("li"), d = el("span"); cz.forEach(c => d.append(Array.isArray(c) ? el(c[0], "", c[1]) : c)); li.append(d); return li; }));
+}
+
+// ---------- instancja ----------
+function kartaInstancji(s) {
+  const i = s.instancja;
+  $("inst-nazwa").textContent = i?.nazwa || ostatni(s.folder || "");
+  $("folder").textContent = s.folder || "";
+  const cechy = [];
+  if (i) {
+    cechy.push([`${i.mody} ${odmiana(i.mody, "mod", "mody", "modów")}`]);
+    if (i.loader) cechy.push([i.loader.replace(/^neoforge-/i, "NeoForge ").replace(/^forge-/i, "Forge ").replace(/^fabric-?/i, "Fabric ")]);
+    if (i.pamiec) cechy.push([`${gb(i.pamiec)} pamięci`, s.pamiec ? "uwaga" : ""]);
+  }
+  $("inst-cechy").replaceChildren(...cechy.map(([t, st]) => { const e = el("span", "", t); if (st) e.dataset.s = st; return e; }));
+}
+
+// Pokazuje wynik sprawdzania: kroki odhaczają się po kolei, potem werdykt.
+async function pokaz(s, odhaczaj) {
+  const moj = ++numer;
+  const zmian = s.brakujace.length + s.zmienione.length + s.zbedne.length + s.dodatki.length;
+  const doPobrania = [...s.brakujace, ...s.zmienione, ...s.dodatki].reduce((n, p) => n + p.rozmiar, 0);
+  const g = s.gra;
+  const plan = [];
+  if (!s.paczka) plan.push(["lista", "zle", "Brak połączenia z Pi"]);
+  else {
+    plan.push(["lista", "ok", `${s.paczka}, paczka ${s.wersja}`]);
+    plan.push(["gra", !g ? "uwaga" : g.dziala ? "ok" : "uwaga", !g ? "Brak adresu w liście" : g.dziala ? `Działa, ${g.online} z ${g.max} graczy` : "Nie odpowiada, mody i tak sprawdzę"]);
+    if (!s.folder) plan.push(["inst", "uwaga", s.kandydaci.length ? "Wybierz z listy niżej" : "Nie znalazłem instancji"]);
+    else {
+      plan.push(["inst", s.pamiec ? "uwaga" : "ok", s.instancja?.nazwa || ostatni(s.folder)]);
+      if (s.blad) plan.push(["mody", "zle", "Nie da się porównać"]);
+      else plan.push(["mody", zmian ? "uwaga" : "ok", `${s.zgodne} z ${s.modowWPaczce} zgodnych`]);
+    }
+  }
+  if (odhaczaj) {
+    zerujKroki();
+    for (const [id, stan, opis] of plan) {
+      ustawKrok(id, "trwa");
+      await czekaj(260);
+      if (moj !== numer) return;
+      ustawKrok(id, stan, opis);
+      await czekaj(90);
+    }
+  } else {
+    for (const [id, stan, opis] of plan) ustawKrok(id, stan, opis);
+  }
+  if (moj !== numer) return;
+
+  kartaSerwera(s);
+  kartaPamieci(s);
+  const uwagi = s.uwagi || [];
+  $("uwagi").replaceChildren(...uwagi.map(u => { const p = el("p"), ik = el("span", "ik"); ik.dataset.s = ""; ik.setAttribute("aria-hidden", "true"); ik.style.color = "var(--uwaga)"; ik.innerHTML = svgGlif("uwaga"); p.append(ik, u); return p; }));
+  $("uwagi").hidden = !uwagi.length;
+
+  $("napraw").hidden = true; $("zip").hidden = true; $("ponow").hidden = false;
+  let dobrze = false;
+  if (!s.paczka) {
+    znaczek("zle");
+    werdykt("Brak połączenia", s.blad || "Włącz Tailscale i sprawdź ponownie.");
+  } else if (s.blad) {
+    znaczek("zle");
+    werdykt("Nie da się sprawdzić", s.blad);
+  } else if (!s.folder) {
+    znaczek("uwaga");
+    if (s.kandydaci.length) werdykt("Wybierz instancję", "Wskaż folder Minecrafta z paczką Berk.");
+    else {
+      werdykt("Brak instancji", "Zaimportuj paczkę w CurseForge, potem sprawdź ponownie.");
+      if (s.linkZip) { $("zip").href = s.linkZip; $("zip").hidden = false; }
+    }
+  } else if (zmian) {
+    znaczek("uwaga");
+    werdykt(`${zmian} ${odmiana(zmian, "mod", "mody", "modów")} do poprawy`,
+      `${doPobrania ? mb(doPobrania) + " do pobrania. " : ""}Zamknij grę przed naprawą.`);
+    $("napraw").hidden = false;
+  } else {
+    dobrze = true;
+    znaczek("ok");
+    werdykt(poNaprawie ? "Naprawione, możesz grać" : "Możesz grać", `Wszystkie ${s.modowWPaczce} ${odmiana(s.modowWPaczce, "mod się zgadza", "mody się zgadzają", "modów się zgadza")}.`);
+  }
+  kwiaty(dobrze);
+  budujListe(s);
+
+  $("wybor").hidden = !s.paczka;
+  kartaInstancji(s);
+  $("obecna").hidden = !s.folder;
+  $("formularz").hidden = !!s.folder;
+  $("blad-folderu").textContent = "";
+  $("kandydaci").replaceChildren(...s.kandydaci.map(k => {
+    const b = el("button");
+    b.type = "button";
+    b.append(el("b", "", ostatni(k)), document.createTextNode(k));
+    b.onclick = () => wybierzFolder(k);
+    return b;
+  }));
+}
+
+function zajete(tak) {
+  for (const b of document.querySelectorAll("#aplikacja button")) if (b.id !== "akt-przycisk") b.disabled = tak;
+}
+
+async function sprawdz() {
+  zajete(true);
+  numer++;
+  znaczek("trwa");
+  werdykt("Sprawdzam mody", "Porównuję Twoje mody z listą na serwerze.");
+  zerujKroki();
+  ustawKrok("lista", "trwa");
+  $("napraw").hidden = true;
+  $("ponow").hidden = false;
+  try {
+    const s = await api("api/stan");
+    $("podpis").textContent = "Berk Mody " + s.aplikacja;
+    await pokaz(s, true);
+  } catch {
+    zerujKroki();
+    ustawKrok("lista", "zle", "Aplikacja nie odpowiada");
+    znaczek("zle");
+    werdykt("Aplikacja nie odpowiada", "Uruchom Berk Mody jeszcze raz.");
+    $("ponow").hidden = false;
+  }
+  zajete(false);
+}
+
+async function wybierzFolder(folder) {
+  zajete(true);
+  $("blad-folderu").textContent = "";
+  try {
+    poNaprawie = false;
+    znaczek("trwa");
+    const s = await api("api/folder", { method: "POST", body: JSON.stringify({ folder }) });
+    $("sciezka").setAttribute("aria-invalid", "false");
+    await pokaz(s, true);
+  } catch (e) {
+    $("blad-folderu").textContent = e.message;
+    $("sciezka").setAttribute("aria-invalid", "true");
+  }
+  zajete(false);
+}
+
+$("napraw").onclick = async () => {
+  zajete(true);
+  naprawiam = true;
+  numer++;
+  znaczek("trwa");
+  werdykt("Naprawiam mody", "Nie zamykaj tego okna.");
+  $("napraw").hidden = true;
+  $("ponow").hidden = true;
+  $("tor").firstElementChild.style.transform = "scaleX(0)";
+  $("postep-proc").textContent = "0%";
+  $("postep-tekst").textContent = "Zaczynam";
+  $("postep").hidden = false;
+  rozwinieta = true; zwijaj();
+  $("t-mody").firstElementChild.textContent = "Gotowe";
+  $("ile").textContent = `0 z ${wiersze.size}`;
+  wToku();
+  try {
+    const s = await api("api/napraw", { method: "POST" });
+    for (const w of wiersze.values()) if (!["ok", "zle"].includes(w.ik.dataset.s)) odhacz(w, "ok");
+    $("tor").firstElementChild.style.transform = "scaleX(1)";
+    $("postep-proc").textContent = "100%";
+    poNaprawie = true;
+    naprawiam = false;
+    await czekaj(900);
+    $("postep").hidden = true;
+    await pokaz(s, true);
+  } catch (e) {
+    naprawiam = false;
+    $("postep").hidden = true;
+    znaczek("zle");
+    werdykt("Naprawa przerwana", e.message);
+    $("ponow").hidden = false;
+  }
+  zajete(false);
+};
+$("ponow").onclick = () => { poNaprawie = false; sprawdz(); };
+$("zmien").onclick = () => { $("formularz").hidden = false; $("obecna").hidden = true; $("kandydaci").querySelector("button")?.focus() || $("sciezka").focus(); };
+$("recznie").onsubmit = e => { e.preventDefault(); wybierzFolder($("sciezka").value); };
+
+// ---------- aktualizacja aplikacji ----------
+const AKT_OKNO = [460, 600];
+let akt = null; // { nowa, etap }
+function ustawPrzyciskAkt(stan, napis) {
+  ikona($("akt-ikona"), stan === "trwa" ? "trwa" : stan === "ok" ? "ok" : stan === "zle" ? "zle" : "czeka", stan ? undefined : "odswiez");
+  $("akt-ikona").style.color = stan === "ok" ? "var(--ok)" : stan === "zle" ? "var(--zle)" : "";
+  $("akt-napis").textContent = napis;
+  $("akt-przycisk").setAttribute("aria-label", napis === "Aktualizacje" ? "Sprawdź aktualizacje aplikacji" : napis);
+  $("akt-status").textContent = napis === "Aktualizacje" ? "" : napis;
+}
+ustawPrzyciskAkt("", "Aktualizacje");
+
+// Płynna zmiana prawdziwego okna (działa tylko w osobnym oknie aplikacji).
+async function oknoDo(w, h, x, y) {
+  if (!wOknie) return;
+  const [w0, h0, x0, y0] = [outerWidth, outerHeight, screenX, screenY], kroki = ruch ? 10 : 1;
+  for (let i = 1; i <= kroki; i++) {
+    const t = 1 - Math.pow(1 - i / kroki, 3);
+    try { resizeTo(Math.round(w0 + (w - w0) * t), Math.round(h0 + (h - h0) * t)); moveTo(Math.round(x0 + (x - x0) * t), Math.round(y0 + (y - y0) * t)); } catch { return; }
+    await pauza(16);
+  }
+}
+const srodek = (w, h) => [w, h, Math.round((screen.availLeft || 0) + (screen.availWidth - w) / 2), Math.round((screen.availTop || 0) + (screen.availHeight - h) / 2)];
+
+async function sprawdzAktualizacje() {
+  if (akt) return;
+  ustawPrzyciskAkt("trwa", "Sprawdzam");
+  let o;
+  try { o = await api("api/aktualizacja"); }
+  catch { o = { blad: "Aplikacja nie odpowiada." }; }
+  if (o.jest && !naprawiam) return zacznijAktualizacje(o.nowa);
+  if (o.jest) ustawPrzyciskAkt("zle", "Najpierw skończ naprawę");
+  else if (o.blad) ustawPrzyciskAkt("zle", "Brak połączenia");
+  else ustawPrzyciskAkt("ok", `Masz najnowszą (${o.obecna})`);
+  setTimeout(() => !akt && ustawPrzyciskAkt("", "Aktualizacje"), 4000);
+}
+
+async function zacznijAktualizacje(nowa) {
+  akt = { nowa, etap: "start" };
+  ustawPrzyciskAkt("trwa", "Aktualizuję");
+  try { await api("api/aktualizuj", { method: "POST" }); }
+  catch (e) { if (!/już trwa/.test(e.message)) { akt = null; ustawPrzyciskAkt("zle", e.message); setTimeout(() => !akt && ustawPrzyciskAkt("", "Aktualizacje"), 5000); return; } }
+  zerujScene();
+  sessionStorage.setItem("berk-okno", JSON.stringify([outerWidth, outerHeight, screenX, screenY]));
+  $("akt-tytul").textContent = `Aktualizacja do ${nowa}`;
+  $("akt-opis").textContent = "Pobieram nową wersję";
+  ustawProcent(0);
+  // aplikacja się zwija, a na jej miejscu staje małe okienko
+  $("aplikacja").classList.add("zwinieta");
+  $("aplikacja").inert = true;
+  await czekaj(260);
+  $("akt").hidden = false;
+  void $("akt").offsetWidth;
+  $("akt").classList.add("otwarte");
+  await oknoDo(...srodek(...AKT_OKNO));
+  if (akt.etap === "start") akt.etap = "pobieram";
+}
+// Scena od zera: kręcąca się TNT, procenty, bez śladów poprzedniego wybuchu.
+function zerujScene() {
+  const k = $("kostka");
+  k.style.transform = "";
+  k.classList.remove("zapalona"); k.classList.add("kreci");
+  $("pompa").classList.remove("zapalona");
+  $("scena").classList.remove("wybuchla");
+  $("scena").querySelectorAll(".odlamek,.dym,.fala").forEach(e => e.remove());
+  $("po-wybuchu").hidden = true;
+  $("akt-proc").hidden = false;
+  $("akt-wroc").hidden = true;
+  $("akt-okno").classList.remove("trzes");
+  $("akt").classList.remove("blysk");
+}
+function ustawProcent(u) {
+  const p = Math.round(u * 100);
+  $("akt-proc").textContent = p + "%";
+  $("akt-tor").setAttribute("aria-valuenow", p);
+  $("akt-tor").firstElementChild.style.transform = `scaleX(${u})`;
+}
+
+function wybuch() {
+  const scena = $("scena"), kolory = ["#db3a2a", "#9e2219", "#ece8df", "#f2c230", "#e64a37", "#ffd96a"];
+  scena.append(el("i", "fala"));
+  for (let i = 0; i < 48; i++) {
+    const o = el("i", "odlamek"), kat = Math.random() * Math.PI * 2, d = 90 + Math.random() * 200, w = 8 + Math.floor(Math.random() * 4) * 4;
+    o.style.cssText = `--k:${kolory[i % kolory.length]};--w:${w}px;--x:${Math.cos(kat) * d}px;--y:${Math.sin(kat) * d + 30}px;--r:${Math.round(Math.random() * 540 - 270)}deg;--s:${(.3 + Math.random() * .5).toFixed(2)};--t:${600 + Math.round(Math.random() * 350)}ms`;
+    scena.append(o);
+  }
+  for (let i = 0; i < 9; i++) {
+    const d = el("i", "dym"), kat = (i / 9) * Math.PI * 2, r0 = 10, r1 = 50 + Math.random() * 40, w = 18 + Math.floor(Math.random() * 3) * 8;
+    d.style.cssText = `--k:${["#8f8f8f", "#6f6f6f", "#b5b5b5"][i % 3]};--w:${w}px;--x0:${Math.cos(kat) * r0}px;--y0:${Math.sin(kat) * r0}px;--x:${Math.cos(kat) * r1}px;--y:${Math.sin(kat) * r1 - 24}px;--t:${800 + Math.round(Math.random() * 300)}ms`;
+    scena.append(d);
+  }
+  setTimeout(() => scena.querySelectorAll(".odlamek,.dym,.fala").forEach(e => e.remove()), 1300);
+}
+
+async function gotowe() {
+  akt.etap = "gotowe";
+  ustawProcent(1);
+  $("akt-opis").textContent = "Pobrane. Zaraz wybuchnie.";
+  const kostka = $("kostka"), okno = $("akt-okno");
+  if (zywo()) {
+    // zatrzymaj obrót w miejscu, w którym kostka jest teraz
+    kostka.style.transform = getComputedStyle(kostka).transform;
+    kostka.classList.remove("kreci");
+    $("pompa").classList.add("zapalona");
+    kostka.classList.add("zapalona");
+    await pauza(1200);
+    $("scena").classList.add("wybuchla");
+    okno.classList.add("trzes");
+    $("akt").classList.add("blysk");
+    wybuch();
+    await pauza(650);
+  } else $("scena").classList.add("wybuchla");
+  $("po-wybuchu").hidden = false;
+  ikona($("akt-znaczek"), "czeka"); ikona($("akt-znaczek"), "ok");
+  $("akt-proc").textContent = akt.nowa;
+  $("akt-tytul").textContent = `Zaktualizowano do ${akt.nowa}`;
+  $("akt-opis").textContent = "Uruchamiam nową wersję";
+  czekajNaNowa();
+}
+
+async function czekajNaNowa() {
+  const start = Date.now();
+  while (Date.now() - start < 40000) {
+    await pauza(500);
+    try {
+      const r = await fetch("api/wersja" + klucz, { cache: "no-store" });
+      if (r.ok && (await r.json()).aplikacja === akt.nowa) {
+        sessionStorage.setItem("berk-po", akt.nowa);
+        location.reload();
+        return;
+      }
+    } catch {}
+  }
+  bladAkt("Nowa wersja nie wystartowała. Uruchom Berk Mody jeszcze raz.", false);
+}
+
+function bladAkt(tekst, moznaWrocic = true) {
+  akt.etap = "blad";
+  $("kostka").classList.remove("kreci");
+  $("akt-proc").hidden = true;
+  $("akt-tytul").textContent = "Aktualizacja nie wyszła";
+  $("akt-opis").textContent = tekst;
+  $("akt-wroc").hidden = !moznaWrocic;
+  if (moznaWrocic) $("akt-wroc").focus();
+}
+$("akt-wroc").onclick = () => rozwin();
+
+async function rozwin() {
+  const zapis = JSON.parse(sessionStorage.getItem("berk-okno") || "null");
+  sessionStorage.removeItem("berk-okno");
+  $("akt").classList.remove("otwarte");
+  await czekaj(220);
+  if (zapis) await oknoDo(...zapis);
+  $("akt").hidden = true;
+  $("aplikacja").inert = false;
+  $("aplikacja").classList.remove("zwinieta");
+  akt = null;
+  ustawPrzyciskAkt("", "Aktualizacje");
+}
+
+// Strona po aktualizacji: zaczyna od okienka z ptaszkiem i rozwija się do pełnej aplikacji.
+async function poAktualizacji(wersja) {
+  sessionStorage.removeItem("berk-po");
+  akt = { nowa: wersja, etap: "po" };
+  $("aplikacja").classList.add("zwinieta");
+  $("aplikacja").inert = true;
+  $("akt").hidden = false;
+  $("akt").classList.add("otwarte");
+  $("scena").classList.add("wybuchla");
+  $("po-wybuchu").hidden = false;
+  ikona($("akt-znaczek"), "ok");
+  $("akt-proc").textContent = wersja;
+  $("akt-tor").firstElementChild.style.transform = "scaleX(1)";
+  $("akt-tytul").textContent = `Berk Mody ${wersja} gotowy`;
+  $("akt-opis").textContent = "Wracam do aplikacji";
+  await pauza(1100);
+  await rozwin();
+}
+
+$("akt-przycisk").onclick = () => sprawdzAktualizacje();
+
+// ---------- zdarzenia z aplikacji ----------
+new EventSource("api/zdarzenia" + klucz).onmessage = e => {
+  const p = JSON.parse(e.data);
+  const a = p.akt || {};
+  if (akt && akt.etap === "pobieram") {
+    if (a.etap === "pobieram" && a.wszystkie) {
+      ustawProcent(a.bajty / a.wszystkie);
+      $("akt-opis").textContent = `${mb(a.bajty)} z ${mb(a.wszystkie)}`;
+    } else if (a.etap === "gotowe") gotowe();
+    else if (a.etap === "blad") bladAkt(a.blad);
+  }
+  if (!naprawiam || !p.trwa || !p.razem) return;
+  for (const w of wiersze.values()) if (w.typ === "odloz" && w.ik.dataset.s !== "ok") odhacz(w, "ok");
+  for (const n of p.skonczone || []) { const w = wiersze.get(n); if (w && w.ik.dataset.s !== "ok") odhacz(w, "ok"); }
+  for (const b of p.bledy || []) { const w = wiersze.get(b.split(": ")[0]); if (w && w.ik.dataset.s !== "zle") odhacz(w, "zle"); }
+  wToku();
+  const u = p.wszystkie ? p.bajty / p.wszystkie : 0;
+  $("tor").setAttribute("aria-valuenow", Math.round(u * 100));
+  $("tor").firstElementChild.style.transform = `scaleX(${u})`;
+  $("postep-proc").textContent = Math.round(u * 100) + "%";
+  $("postep-tekst").textContent = `${p.gotowe} z ${p.razem} ${odmiana(p.razem, "pliku", "plików", "plików")}, ${mb(p.bajty)} z ${mb(p.wszystkie)}`;
+};
+
+// ---------- start ----------
+for (const [kl, bok, cien] of [["s-przod", 1, 0], ["s-tyl", 1, .3], ["s-prawa", 1, .2], ["s-lewa", 1, .2], ["s-gora", 0, 0], ["s-dol", 0, .5]]) {
+  const s = document.querySelector("." + kl);
+  s.style.backgroundImage = `url(${tnt(bok, cien)})`;
+  s.classList.add("piks");
+  s.append(el("i"));
+}
+trawaBok($("serwer-ikona"), 41);
+skrzynia($("inst-ikona"));
+ikona($("pamiec-ik"), "uwaga");
+rysujZiemie();
+zerujKroki();
+const poWersji = sessionStorage.getItem("berk-po");
+if (poWersji) poAktualizacji(poWersji);
+else if (wOknie && !sessionStorage.getItem("berk-srodek")) {
+  sessionStorage.setItem("berk-srodek", "1");
+  const h = Math.min(920, screen.availHeight - 40);
+  try { resizeTo(640, h); moveTo(...srodek(640, h).slice(2)); } catch {}
+}
+sprawdz();
+if (!poWersji) api("api/aktualizacja?auto=1").then(o => { if (o.jest && !naprawiam) zacznijAktualizacje(o.nowa); }).catch(() => {});
+// Animacje stoją w miejscu (zatrzymany podgląd albo karta w tle od startu)? Pokaż stan końcowy bez ruchu.
+setTimeout(() => {
+  const stoja = document.getAnimations().filter(a => a.playState === "running" && !a.currentTime);
+  if (stoja.length && !document.hidden) document.documentElement.classList.add("bez-ruchu");
+}, 1500);
+</script>
+</body>
+</html>
