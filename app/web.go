@@ -51,6 +51,8 @@ type stanStrony struct {
 	Inst      *widokInst    `json:"instancja,omitempty"`
 	Pamiec    *widokPamieci `json:"pamiec,omitempty"`
 	Loader    string        `json:"loader,omitempty"`
+	SamCF     bool          `json:"samCF"`
+	Graj      bool          `json:"graj"` // da się uruchomić przez CurseForge
 	Zgodne    int           `json:"zgodne"`
 	Brakujace []plikWidoku  `json:"brakujace"`
 	Zmienione []plikWidoku  `json:"zmienione"`
@@ -66,8 +68,14 @@ type widokInst struct {
 }
 
 type widokPamieci struct {
-	Ma       int `json:"ma"`
-	Zalecane int `json:"zalecane"`
+	Ma       int  `json:"ma"`     // z tym CurseForge uruchomi grę, 0 = nie wiadomo
+	Wlasna   bool `json:"wlasna"` // własne ustawienie profilu, nie ogólne CurseForge
+	Zalecane int  `json:"zalecane"`
+	Min      int  `json:"min"`
+	Maks     int  `json:"maks"`
+	Krok     int  `json:"krok"`
+	System   int  `json:"system"`
+	CFOtwart bool `json:"cfOtwarty"`
 }
 
 // Stan aktualizacji aplikacji: etap "", "pobieram", "gotowe" albo "blad".
@@ -97,6 +105,7 @@ type widokGry struct {
 
 type postepNaprawy struct {
 	Trwa      bool     `json:"trwa"`
+	Etap      string   `json:"etap,omitempty"`
 	Plik      string   `json:"plik"`
 	Gotowe    int      `json:"gotowe"`
 	Razem     int      `json:"razem"`
@@ -183,6 +192,9 @@ func uruchomStrone(o opcjeStrony) int {
 	mux.HandleFunc("GET /api/stan", a.obsluzStan)
 	mux.HandleFunc("POST /api/folder", a.obsluzFolder)
 	mux.HandleFunc("POST /api/napraw", a.obsluzNaprawe)
+	mux.HandleFunc("POST /api/pamiec", a.obsluzPamiec)
+	mux.HandleFunc("POST /api/opcje", a.obsluzOpcje)
+	mux.HandleFunc("POST /api/graj", a.obsluzGraj)
 	mux.HandleFunc("GET /api/zdarzenia", a.obsluzZdarzenia)
 	mux.HandleFunc("GET /api/wersja", func(w http.ResponseWriter, r *http.Request) {
 		odpowiedz(w, map[string]string{"aplikacja": wersjaAplikacji})
@@ -321,7 +333,7 @@ func odpowiedz(w http.ResponseWriter, v any) {
 
 // sprawdz buduje cały obraz: serwer modów, serwer gry, instancja, różnice.
 func (a *aplikacjaWeb) sprawdz() stanStrony {
-	s := stanStrony{Aplikacja: wersjaAplikacji, Kandydaci: []string{}, Uwagi: []string{},
+	s := stanStrony{Aplikacja: wersjaAplikacji, SamCF: !a.ust.BezCF, Kandydaci: []string{}, Uwagi: []string{},
 		Brakujace: []plikWidoku{}, Zmienione: []plikWidoku{}, Zbedne: []plikWidoku{}, Dodatki: []plikWidoku{}}
 	m, err := pobierzManifest(a.ust.Adres)
 	if err != nil {
@@ -358,19 +370,19 @@ func (a *aplikacjaWeb) sprawdz() stanStrony {
 	}
 	a.ust.Folder = inst
 	zapiszUstawienia(a.ust)
-	s.Folder, s.Zgodne = inst, wyn.dobre
+	s.Folder, s.Zgodne, s.Graj = inst, wyn.dobre, linkGry(inst) != ""
 	s.Inst = &widokInst{Nazwa: filepath.Base(inst), Mody: liczJary(filepath.Join(inst, "mods"))}
 	if d, ok := czytajInstancje(inst); ok {
 		if d.Nazwa != "" {
 			s.Inst.Nazwa = d.Nazwa
 		}
-		s.Inst.Loader, s.Inst.Pamiec = d.Loader.Name, d.Pamiec
+		mb, wlasna := pamiecGry(d)
+		s.Inst.Loader, s.Inst.Pamiec = d.Loader.Name, mb
 		if u := zlyLoader(d, m); u != "" {
 			s.Uwagi = append(s.Uwagi, u)
 		}
-		if m.RamMB > 0 && d.Pamiec > 0 && d.Pamiec < m.RamMB {
-			s.Pamiec = &widokPamieci{d.Pamiec, m.RamMB}
-		}
+		s.Pamiec = &widokPamieci{Ma: mb, Wlasna: wlasna, Zalecane: m.RamMB, Min: pamiecMin,
+			Maks: pamiecMaks(), Krok: pamiecKrok, System: pamiecSystemu(), CFOtwart: curseforgeOtwarty()}
 	}
 	for _, p := range wyn.brakujace {
 		s.Brakujace = append(s.Brakujace, plikWidoku{p.Plik, p.Rozmiar})
@@ -390,6 +402,45 @@ func (a *aplikacjaWeb) sprawdz() stanStrony {
 func (a *aplikacjaWeb) obsluzStan(w http.ResponseWriter, r *http.Request) {
 	a.praca.Lock()
 	defer a.praca.Unlock()
+	odpowiedz(w, a.sprawdz())
+}
+
+// obsluzPamiec zapisuje pamięć z suwaka we własnym ustawieniu profilu CurseForge.
+func (a *aplikacjaWeb) obsluzPamiec(w http.ResponseWriter, r *http.Request) {
+	var d struct {
+		MB int `json:"mb"`
+	}
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&d) != nil {
+		http.Error(w, "Złe dane.", 400)
+		return
+	}
+	if !a.praca.TryLock() {
+		http.Error(w, "Trwa sprawdzanie albo naprawa, spróbuj za chwilę.", 409)
+		return
+	}
+	defer a.praca.Unlock()
+	if a.ust.Folder == "" {
+		http.Error(w, "Najpierw wskaż instancję.", 409)
+		return
+	}
+	if !a.ust.BezCF && d.MB >= pamiecMin && d.MB <= pamiecMaks() {
+		if err := zamknijCurseForge(); err != nil {
+			http.Error(w, err.Error(), 409)
+			return
+		}
+	}
+	if err := ustawPamiec(a.ust.Folder, d.MB); err != nil {
+		if err == bladZakresu {
+			http.Error(w, fmt.Sprintf("Wybierz od %d do %d MB.", pamiecMin, pamiecMaks()), 400)
+			return
+		}
+		if err == bladCFOtwarty {
+			http.Error(w, "Najpierw zamknij CurseForge: otwarty nadpisuje pamięć gry przy starcie.", 409)
+			return
+		}
+		http.Error(w, "Nie zapisałem: "+err.Error(), 500)
+		return
+	}
 	odpowiedz(w, a.sprawdz())
 }
 
@@ -431,6 +482,17 @@ func (a *aplikacjaWeb) obsluzNaprawe(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	a.postep = postepNaprawy{Trwa: true, Bledy: []string{}, Skonczone: []string{}}
 	a.mu.Unlock()
+	etap := func(s string) { a.mu.Lock(); a.postep.Etap = s; a.mu.Unlock() }
+	defer func() { a.mu.Lock(); a.postep.Trwa = false; a.mu.Unlock() }()
+	if !a.ust.BezCF && linkGry(a.ust.Folder) != "" {
+		etap("Zamykam CurseForge")
+		if err := zamknijCurseForge(); err != nil {
+			http.Error(w, err.Error(), 409)
+			return
+		}
+	}
+	etap("")
+	_, przedCzysto := straznik("sprawdz")
 	naPostep = func(plik string, gotowe, razem int, bajty, wszystkie int64, err error) {
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -444,14 +506,15 @@ func (a *aplikacjaWeb) obsluzNaprawe(w http.ResponseWriter, r *http.Request) {
 	}
 	err = napraw(a.ust.Folder, a.ust.Adres, wyn)
 	naPostep = nil
-	a.mu.Lock()
-	a.postep.Trwa = false
-	a.mu.Unlock()
 	if err != nil {
 		http.Error(w, "Nie udało się naprawić. Zamknij grę i spróbuj jeszcze raz. ("+err.Error()+")", 500)
 		return
 	}
-	odpowiedz(w, a.sprawdz())
+	s := a.sprawdz()
+	if u := zatwierdzUStraznika(a.ust.Adres, przedCzysto); u != "" {
+		s.Uwagi, s.Graj = append(s.Uwagi, u), false
+	}
+	odpowiedz(w, s)
 }
 
 func liczJary(folder string) int {

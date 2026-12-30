@@ -25,7 +25,7 @@ import (
 )
 
 // wersjaAplikacji ustawia build: -ldflags "-X main.wersjaAplikacji=1.0.1"
-var wersjaAplikacji = "1.1.0"
+var wersjaAplikacji = "1.2.0"
 
 const domyslnyAdres = "http://100.108.68.76:25580"
 
@@ -52,6 +52,7 @@ type manifest struct {
 type ustawienia struct {
 	Adres  string `json:"adres"`
 	Folder string `json:"folder"`
+	BezCF  bool   `json:"bezCurseForge,omitempty"` // wyłączone samo zamykanie i start gry
 }
 
 var wejscie = bufio.NewReader(os.Stdin)
@@ -371,9 +372,11 @@ func folderInstancji(s string) string {
 
 // Ustawienia instancji CurseForge z minecraftinstance.json.
 type daneInstancji struct {
-	Nazwa  string `json:"name"`
-	Pamiec int    `json:"allocatedMemory"`
-	Loader struct {
+	Nazwa        string `json:"name"`
+	Guid         string `json:"guid"`
+	Pamiec       int    `json:"allocatedMemory"`
+	WlasnaPamiec bool   `json:"isMemoryOverride"`
+	Loader       struct {
 		Name string `json:"name"`
 	} `json:"baseModLoader"`
 }
@@ -403,8 +406,8 @@ func sprawdzInstancje(inst string, m *manifest) (uwagi []string) {
 	if u := zlyLoader(d, m); u != "" {
 		uwagi = append(uwagi, u)
 	}
-	if m.RamMB > 0 && d.Pamiec > 0 && d.Pamiec < m.RamMB {
-		uwagi = append(uwagi, fmt.Sprintf("Instancja ma %d MB pamięci, zalecane %d MB. Zmień w CurseForge: profil > trzy kropki > Profile Options > Allocated Memory.", d.Pamiec, m.RamMB))
+	if mb, _ := pamiecGry(d); m.RamMB > 0 && mb > 0 && mb < m.RamMB {
+		uwagi = append(uwagi, fmt.Sprintf("Gra dostaje %d MB pamięci, zalecane %d MB. Ustaw suwakiem w oknie aplikacji (bez -konsola).", mb, m.RamMB))
 	}
 	return
 }
@@ -775,14 +778,14 @@ func wczytajUstawienia() ustawienia {
 	return u
 }
 
-func zapiszUstawienia(u ustawienia) {
+func zapiszUstawienia(u ustawienia) error {
 	p := plikUstawien()
 	if p == "" {
-		return
+		return errors.New("brak folderu ustawień")
 	}
 	os.MkdirAll(filepath.Dir(p), 0o755)
 	b, _ := json.MarshalIndent(u, "", "  ")
-	os.WriteFile(p, b, 0o644)
+	return os.WriteFile(p, b, 0o644)
 }
 
 // ---------- drobne ----------

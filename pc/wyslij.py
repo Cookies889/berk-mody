@@ -14,6 +14,7 @@ p.add_argument("--serwer-gry", default="100.108.68.76:25566")
 p.add_argument("--ram", type=int, default=6144)
 p.add_argument("--sucho", action="store_true", help="tylko zbuduj archiwum, nie wysyłaj")
 a = p.parse_args()
+CONFIG_DODATKI = {"DistantHorizons.toml"}
 
 z = zipfile.ZipFile(a.paczka)
 cf = json.loads(z.read("manifest.json"))
@@ -33,9 +34,24 @@ with tarfile.open(fileobj=tar_plik, mode="w") as t:
         if i.is_dir() or not i.filename.startswith("overrides/"):
             continue
         czesci = i.filename.split("/")
+        # Menu główne (FancyMenu) ma podfoldery. Aplikacja graczy traktuje je jak dodatki:
+        # pobiera tylko brakujące pliki, więc nie nadpisuje ustawień gracza.
+        if czesci[1:3] == ["config", "fancymenu"] and ".." not in czesci:
+            folder, plik = "/".join(czesci[1:-1]), czesci[-1]
+            dane = z.read(i)
+            dodatki.append({"folder": folder, "plik": plik, "sha1": hashlib.sha1(dane).hexdigest(), "rozmiar": len(dane)})
+            dodaj(f"dodatki/{folder}/{plik}", dane)
+            continue
         if len(czesci) != 3:
             continue
         folder, plik = czesci[1], czesci[2]
+        # Wybrane pliki ustawień (lżejsze Distant Horizons): też jak dodatki, czyli tylko gdy ich brakuje,
+        # więc gracz, który już ustawił coś po swojemu, zostaje przy swoim.
+        if folder == "config" and plik in CONFIG_DODATKI:
+            dane = z.read(i)
+            dodatki.append({"folder": folder, "plik": plik, "sha1": hashlib.sha1(dane).hexdigest(), "rozmiar": len(dane)})
+            dodaj(f"dodatki/{folder}/{plik}", dane)
+            continue
         if folder == "mods" and plik.endswith(".jar"):
             dane = z.read(i)
             mody.append({"plik": plik, "sha1": hashlib.sha1(dane).hexdigest(), "rozmiar": len(dane)})

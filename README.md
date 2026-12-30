@@ -7,7 +7,8 @@ Aplikacja dla graczy serwera Berk (Minecraft 1.21.1, NeoForge). Po uruchomieniu 
 2. sprawdza, czy serwer gry działa i kto gra,
 3. sama znajduje instancję CurseForge albo Modrinth (albo pyta, którą wybrać),
 4. porównuje mody: brakujące i inne pliki pobiera, a mody spoza paczki przenosi do `mody-wylaczone/`,
-5. ostrzega, gdy instancja ma za mało pamięci albo inną wersję NeoForge.
+5. zamyka CurseForge na czas naprawy, potem otwiera go i uruchamia paczkę (do wyłączenia w Opcjach),
+6. ostrzega, gdy instancja ma za mało pamięci albo inną wersję NeoForge.
 
 Niczego nie kasuje: zbędne i stare mody trafiają do `mody-wylaczone/<data>/` w folderze instancji.
 

@@ -153,25 +153,56 @@ ol,ul{list-style:none}
 .wiecej{margin-top:8px;align-self:flex-start}
 .mody{display:flex;flex-direction:column}
 
-/* pamięć */
-.pamiec{display:flex;flex-direction:column;gap:16px;padding:20px;background:var(--pole);box-shadow:inset 0 0 0 2px oklch(40% .08 82)}
+/* pamięć: suwak jak w ustawieniach gry */
+.pamiec{display:flex;flex-direction:column;gap:16px}
+.pamiec[data-s=uwaga]{padding:20px;background:var(--pole);box-shadow:inset 0 0 0 2px oklch(40% .08 82)}
 .pamiec-tytul{display:flex;align-items:center;gap:12px;font-size:1.625rem;font-weight:700;line-height:1.2;text-shadow:var(--cien)}
 .pamiec-tytul .ik{width:30px;height:30px;color:var(--uwaga)}
-.pamiec>p{color:var(--slaby);text-wrap:pretty}
-.miarka{display:flex;flex-direction:column;gap:6px;padding-top:4px}
-.miarka-tor{position:relative;height:20px;background:oklch(13% .01 var(--h));box-shadow:inset 0 0 0 2px #000}
-.miarka-ma{position:absolute;left:2px;top:2px;bottom:2px;background:var(--uwaga);transform-origin:left;width:calc(100% - 4px)}
-.miarka-cel{position:absolute;top:-6px;bottom:-6px;width:3px;margin-left:-1px;background:var(--ok)}
-.miarka-podpisy{position:relative;height:20px;font-size:1.125rem;font-variant-numeric:tabular-nums}
-.miarka-podpisy span{position:absolute;top:0;white-space:nowrap}
-.miarka-podpisy .p-ma{color:var(--uwaga)}
-.miarka-podpisy .p-cel{color:var(--ok)}
-.pamiec ol{display:flex;flex-direction:column;gap:10px;counter-reset:k}
-.pamiec li{display:flex;gap:12px;align-items:baseline;text-wrap:pretty}
-.pamiec li::before{counter-increment:k;content:counter(k);flex:none;width:24px;height:24px;display:grid;place-items:center;font-weight:700;font-size:1.125rem;background:oklch(13% .01 var(--h));box-shadow:inset 0 0 0 2px var(--linia);transform:translateY(-2px)}
-.pamiec kbd{font:inherit;font-weight:600;color:var(--tekst);background:oklch(26% .012 var(--h));padding:0 6px;white-space:nowrap}
+.pamiec-opis{color:var(--slaby);text-wrap:pretty}
+.suwak-wartosc{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.suwak-wartosc output{font-size:2.5rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:var(--cien)}
+.suwak-wartosc span{font-size:1.125rem;color:var(--slaby);text-align:right}
+.suwak-wartosc span[data-s=uwaga]{color:var(--uwaga)}
+.suwak-wartosc span[data-s=ok]{color:var(--ok)}
+.suwak{position:relative;display:flex;flex-direction:column;gap:6px}
+.suwak input{-webkit-appearance:none;appearance:none;width:100%;flex:none;min-height:44px;height:44px;margin:0;padding:0;background:transparent;box-shadow:none;cursor:pointer;touch-action:pan-y;
+  --kol:var(--ok)}
+.suwak input[data-s=uwaga]{--kol:var(--uwaga)}
+.suwak input::-webkit-slider-runnable-track{height:20px;background:linear-gradient(90deg,var(--kol) 0 var(--proc,0%),oklch(13% .01 var(--h)) var(--proc,0%));box-shadow:inset 0 0 0 2px #000}
+.suwak input::-moz-range-track{height:20px;background:linear-gradient(90deg,var(--kol) 0 var(--proc,0%),oklch(13% .01 var(--h)) var(--proc,0%));box-shadow:inset 0 0 0 2px #000}
+.suwak input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:40px;margin-top:-10px;border:0;border-radius:0;background:oklch(78% .01 var(--h));
+  box-shadow:inset 0 0 0 2px oklch(10% .01 var(--h)),inset -4px -4px 0 oklch(55% .01 var(--h)),inset 4px 4px 0 oklch(92% .01 var(--h))}
+.suwak input::-moz-range-thumb{width:20px;height:40px;border:0;border-radius:0;background:oklch(78% .01 var(--h));
+  box-shadow:inset 0 0 0 2px oklch(10% .01 var(--h)),inset -4px -4px 0 oklch(55% .01 var(--h)),inset 4px 4px 0 oklch(92% .01 var(--h))}
+.suwak input:focus-visible{outline:2px solid var(--xp);outline-offset:4px}
+.suwak-skala{position:relative;height:22px;font-size:1.0625rem;color:var(--cichy);font-variant-numeric:tabular-nums}
+.suwak-skala span{position:absolute;top:0;white-space:nowrap}
+.suwak-skala .s-min{left:0}
+.suwak-skala .s-max{right:0}
+.suwak-skala .s-cel{color:var(--ok);transform:translateX(-50%)}
+.suwak-skala .s-cel::before{content:"";position:absolute;left:50%;top:-12px;width:2px;height:8px;margin-left:-1px;background:var(--ok)}
+.pamiec-akcje{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.pamiec-stan{font-size:1.125rem;color:var(--slaby);text-wrap:pretty;flex:1 1 220px}
+.pamiec-stan[data-s=ok]{color:var(--ok)}
+.pamiec-stan[data-s=zle]{color:var(--zle)}
+.pamiec-stan:empty{display:none}
 .uwagi{display:flex;flex-direction:column;gap:8px}
 .uwagi p{display:flex;gap:12px;align-items:baseline;color:var(--slaby);text-wrap:pretty}
+
+/* opcje: przełącznik jak dźwignia w grze */
+.opcja{display:flex;align-items:center;gap:14px;min-height:64px;padding:12px 0;border-bottom:2px solid var(--linia);cursor:pointer}
+.opcja .tresc{flex:1;min-width:0;display:flex;flex-direction:column}
+.opcja .tresc b{font-weight:500}
+.opcja .tresc span{font-size:1.125rem;color:var(--slaby);text-wrap:pretty}
+.op-stan{flex:none;font-size:1.125rem;color:var(--slaby)}
+.opcja input{-webkit-appearance:none;appearance:none;flex:none;width:60px;min-height:32px;height:32px;padding:0;cursor:pointer;position:relative;background:oklch(13% .01 var(--h));box-shadow:inset 0 0 0 2px #000}
+.opcja input::before{content:"";position:absolute;left:0;top:0;width:26px;height:32px;background:oklch(78% .01 var(--h));transition:transform .15s var(--wsp);
+  box-shadow:inset 0 0 0 2px oklch(10% .01 var(--h)),inset -4px -4px 0 oklch(55% .01 var(--h)),inset 4px 4px 0 oklch(92% .01 var(--h))}
+.opcja input:checked{background:var(--trawa)}
+.opcja input:checked::before{transform:translateX(34px)}
+.opcja input:disabled{opacity:.45;cursor:default}
+#op-blad{font-size:1.125rem;color:var(--zle);padding-top:8px}
+#op-blad:empty{display:none}
 
 /* instancja */
 .instancja{display:flex;flex-direction:column;gap:16px}
@@ -196,7 +227,7 @@ input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--zle)}
 
 /* ziemia na dole */
 .ziemia{position:relative;flex:none;margin-top:24px;height:calc(var(--kafel) * 4);--kafel:48px;overflow:hidden}
-.ziemia>canvas{position:absolute;left:0;bottom:0;height:calc(var(--kafel) * 4);width:auto}
+#ziemia-plotno{position:absolute;left:0;bottom:0;height:calc(var(--kafel) * 4);width:auto}
 .ziemia .podpis{position:absolute;left:max(20px,calc(50% - 260px));bottom:calc(var(--kafel) * 1 + 12px);font-size:1.125rem;color:oklch(93% .03 70);text-shadow:2px 2px 0 oklch(22% .04 50);z-index:2}
 .kwiat{position:absolute;bottom:calc(var(--kafel) * 3);width:var(--kafel);height:var(--kafel);transform-origin:bottom;z-index:1}
 .kwiat.rosnie{animation:rosnij .48s steps(4,end) both;animation-delay:var(--o,0ms)}
@@ -285,7 +316,7 @@ input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--zle)}
     <p class="serwer-motd" id="serwer-motd"></p>
   </section>
 
-  <section class="wynik" aria-live="polite">
+  <section class="wynik" id="wynik" aria-live="polite">
     <div class="znaczek" id="znaczek" aria-hidden="true"></div>
     <h1 id="werdykt">Sprawdzam mody</h1>
     <p class="opis" id="opis"></p>
@@ -296,19 +327,25 @@ input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--zle)}
     </div>
     <div class="akcje">
       <button class="glowny" id="napraw" hidden>Napraw mody</button>
+      <button class="glowny" id="graj" hidden>Uruchom grę</button>
       <a class="przycisk glowny" id="zip" hidden>Pobierz paczkę</a>
       <button class="cichy" id="ponow" hidden>Sprawdź ponownie</button>
     </div>
   </section>
 
   <section class="pamiec" id="pamiec" aria-labelledby="t-pamiec" hidden>
-    <p class="pamiec-tytul" id="t-pamiec"><span class="ik" id="pamiec-ik" aria-hidden="true"></span>Gra ma za mało pamięci</p>
-    <p id="pamiec-opis"></p>
-    <div class="miarka" aria-hidden="true">
-      <div class="miarka-tor"><i class="miarka-ma" id="miarka-ma"></i><i class="miarka-cel" id="miarka-cel"></i></div>
-      <div class="miarka-podpisy"><span class="p-ma" id="p-ma"></span><span class="p-cel" id="p-cel"></span></div>
+    <p class="pamiec-tytul" id="t-pamiec-uwaga" hidden><span class="ik" id="pamiec-ik" aria-hidden="true"></span>Gra ma za mało pamięci</p>
+    <h2 id="t-pamiec"><span class="t">Pamięć gry</span><span id="pamiec-teraz"></span></h2>
+    <p class="pamiec-opis" id="pamiec-opis" hidden></p>
+    <div class="suwak-wartosc"><output id="pamiec-wart" for="pamiec-suwak"></output><span id="pamiec-ocena"></span></div>
+    <div class="suwak">
+      <input type="range" id="pamiec-suwak" aria-labelledby="t-pamiec">
+      <div class="suwak-skala" aria-hidden="true"><span class="s-min" id="s-min"></span><span class="s-cel" id="s-cel"></span><span class="s-max" id="s-max"></span></div>
     </div>
-    <ol id="pamiec-kroki"></ol>
+    <div class="pamiec-akcje">
+      <button class="glowny" id="pamiec-zapisz" hidden>Zapisz</button>
+      <p class="pamiec-stan" id="pamiec-stan" role="status"></p>
+    </div>
   </section>
 
   <div class="uwagi" id="uwagi" hidden></div>
@@ -317,6 +354,16 @@ input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--zle)}
     <h2 id="t-mody"><span class="t">Do zmiany</span><span id="ile"></span></h2>
     <ul id="lista"></ul>
     <button class="cichy wiecej" id="wiecej" hidden></button>
+  </section>
+
+  <section class="opcje" id="opcje" aria-labelledby="t-opcje" hidden>
+    <h2 id="t-opcje">Opcje</h2>
+    <label class="opcja">
+      <span class="tresc"><b>Uruchom grę po naprawie</b><span id="op-opis">Zamyka CurseForge na czas naprawy, potem otwiera go i włącza paczkę.</span></span>
+      <span class="op-stan" id="op-stan" aria-hidden="true"></span>
+      <input type="checkbox" role="switch" id="op-cf" aria-describedby="op-opis op-blad">
+    </label>
+    <p id="op-blad" role="alert"></p>
   </section>
 
   <section aria-labelledby="t-kroki">
@@ -649,25 +696,81 @@ function kartaSerwera(s) {
 }
 
 // ---------- pamięć ----------
+// Suwak RAM: zapis idzie do profilu i ustawień ogólnych CurseForge, tylko przy zamkniętym CurseForge.
+let pamiecStan = null; // {s: "ok"|"zle", t: "..."} zostaje po odświeżeniu karty
+
 function kartaPamieci(s) {
   const p = s.pamiec, k = $("pamiec");
-  k.hidden = !p;
-  if (!p) return;
-  const skala = Math.max(8192, Math.ceil((p.zalecane + 1024) / 1024) * 1024);
-  $("pamiec-opis").textContent = `Przy ${s.modowWPaczce} modach ${gb(p.ma)} to za mało: gra może się zacinać albo wyłączać. Daj jej ${gb(p.zalecane)}.`;
-  $("miarka-ma").style.transform = `scaleX(${p.ma / skala})`;
-  $("miarka-cel").style.left = (p.zalecane / skala * 100) + "%";
-  $("p-ma").textContent = `teraz ${gb(p.ma)}`; $("p-ma").style.left = "0";
-  $("p-cel").textContent = `potrzeba ${gb(p.zalecane)}`;
-  $("p-cel").style.left = (p.zalecane / skala * 100) + "%"; $("p-cel").style.transform = "translateX(-50%)";
-  const nazwa = s.instancja?.nazwa || "Berk";
-  const kroki = [
-    ["Otwórz CurseForge i wejdź w paczkę ", ["kbd", nazwa], "."],
-    ["Kliknij ", ["kbd", "trzy kropki"], " obok przycisku ", ["kbd", "Play"], " i wybierz ", ["kbd", "Profile Options"], "."],
-    ["Przy ", ["kbd", "Allocated Memory"], " przesuń suwak na ", ["kbd", `${p.zalecane} MB`], ". Gdy suwak jest szary, najpierw wyłącz ", ["kbd", "Use System Memory Settings"], "."],
-    ["Zamknij okno i uruchom grę od nowa."]
-  ];
-  $("pamiec-kroki").replaceChildren(...kroki.map(cz => { const li = el("li"), d = el("span"); cz.forEach(c => d.append(Array.isArray(c) ? el(c[0], "", c[1]) : c)); li.append(d); return li; }));
+  k.hidden = !p || !s.folder;
+  if (k.hidden) return;
+  const malo = p.ma > 0 && p.zalecane > 0 && p.ma < p.zalecane;
+  k.dataset.s = malo ? "uwaga" : "";
+  $("t-pamiec-uwaga").hidden = !malo;
+  if (malo) { $("pamiec-ik").innerHTML = svgGlif("uwaga"); $("wynik").after(k); }
+  else $("roznice").after(k);
+  $("pamiec-opis").hidden = !malo;
+  $("pamiec-opis").textContent = malo ? `Przy ${s.modowWPaczce} modach ${gb(p.ma)} to za mało: gra może się zacinać albo wyłączać.` : "";
+  $("pamiec-teraz").textContent = p.ma ? `teraz ${gb(p.ma)}` : "teraz nie wiadomo";
+  const u = $("pamiec-suwak");
+  u.min = p.min; u.max = p.maks; u.step = p.krok;
+  const start = p.ma >= p.min ? Math.min(p.ma, p.maks) : Math.min(Math.max(p.zalecane, p.min), p.maks);
+  u.value = Math.round(start / p.krok) * p.krok;
+  u.dataset.start = p.ma ? u.value : "";
+  u.dataset.ma = p.ma;
+  u.dataset.zal = p.zalecane;
+  u.dataset.cf = p.cfOtwarty ? "1" : "";
+  $("s-min").textContent = gb(p.min);
+  $("s-max").textContent = gb(p.maks);
+  const cel = $("s-cel");
+  cel.hidden = !(p.zalecane > p.min && p.zalecane < p.maks);
+  cel.textContent = `zalecane ${gb(p.zalecane)}`;
+  cel.style.left = `calc(10px + (100% - 20px) * ${(p.zalecane - p.min) / (p.maks - p.min)})`;
+  // Na wąskim oknie podpis zalecanej wartości wchodzi na skrajne: wtedy chowam skrajne.
+  for (const id of ["s-min", "s-max"]) {
+    const e = $(id); e.style.visibility = "";
+    const a = e.getBoundingClientRect(), b = cel.getBoundingClientRect();
+    if (!cel.hidden && a.right + 8 > b.left && b.right + 8 > a.left) e.style.visibility = "hidden";
+  }
+  ruszSuwak();
+}
+
+function ruszSuwak() {
+  const u = $("pamiec-suwak"), v = +u.value, ma = +u.dataset.ma, zal = +u.dataset.zal;
+  const proc = (v - u.min) / (u.max - u.min);
+  u.style.setProperty("--proc", `calc(10px + (100% - 20px) * ${proc})`);
+  u.dataset.s = zal && v < zal ? "uwaga" : "";
+  u.setAttribute("aria-valuetext", gb(v));
+  $("pamiec-wart").textContent = gb(v);
+  const ocena = $("pamiec-ocena");
+  if (zal && v < zal) { ocena.textContent = "za mało"; ocena.dataset.s = "uwaga"; }
+  else if (v > 12288) { ocena.textContent = "więcej niż trzeba"; ocena.dataset.s = ""; }
+  else { ocena.textContent = "wystarczy"; ocena.dataset.s = "ok"; }
+  const zmiana = !u.dataset.start || v !== +u.dataset.start;
+  const b = $("pamiec-zapisz");
+  b.hidden = !zmiana;
+  b.textContent = `Zapisz ${gb(v)}`;
+  if (zmiana && !pamiecStan) {
+    pamiecStan = null;
+    $("pamiec-stan").dataset.s = "";
+    $("pamiec-stan").textContent = u.dataset.cf ? ($("op-cf").checked ? "Zapis zamknie CurseForge." : "Najpierw zamknij CurseForge, potem zapisz.") : "Gra musi być wyłączona albo uruchomiona od nowa.";
+  } else if (pamiecStan) {
+    $("pamiec-stan").dataset.s = pamiecStan.s;
+    $("pamiec-stan").textContent = pamiecStan.t;
+  } else $("pamiec-stan").textContent = "";
+}
+
+async function zapiszPamiec() {
+  const mbWart = +$("pamiec-suwak").value;
+  zajete(true);
+  try {
+    const s = await api("api/pamiec", { method: "POST", body: JSON.stringify({ mb: mbWart }) });
+    pamiecStan = { s: "ok", t: `Zapisane: ${gb(mbWart)}. Uruchom grę od nowa.` };
+    await pokaz(s, false);
+  } catch (e) {
+    pamiecStan = { s: "zle", t: e.message + " Nic nie zmieniłem." };
+    ruszSuwak();
+  }
+  zajete(false);
 }
 
 // ---------- instancja ----------
@@ -679,9 +782,50 @@ function kartaInstancji(s) {
   if (i) {
     cechy.push([`${i.mody} ${odmiana(i.mody, "mod", "mody", "modów")}`]);
     if (i.loader) cechy.push([i.loader.replace(/^neoforge-/i, "NeoForge ").replace(/^forge-/i, "Forge ").replace(/^fabric-?/i, "Fabric ")]);
-    if (i.pamiec) cechy.push([`${gb(i.pamiec)} pamięci`, s.pamiec ? "uwaga" : ""]);
+    if (i.pamiec) cechy.push([`${gb(i.pamiec)} pamięci`, s.pamiec && s.pamiec.ma < s.pamiec.zalecane ? "uwaga" : ""]);
   }
   $("inst-cechy").replaceChildren(...cechy.map(([t, st]) => { const e = el("span", "", t); if (st) e.dataset.s = st; return e; }));
+}
+
+// ---------- opcje i start gry ----------
+let daSieGrac = false;
+function podpisNaprawy() { $("napraw").textContent = daSieGrac && $("op-cf").checked ? "Napraw i uruchom" : "Napraw mody"; }
+function stanOpcji() { $("op-stan").textContent = $("op-cf").checked ? "wł." : "wył."; podpisNaprawy(); }
+function kartaOpcji(s) {
+  daSieGrac = !!s.graj;
+  $("opcje").hidden = !s.graj;
+  $("op-cf").checked = !!s.samCF;
+  stanOpcji();
+}
+$("op-cf").onchange = async () => {
+  const c = $("op-cf"), chce = c.checked;
+  stanOpcji();
+  c.disabled = true;
+  $("op-blad").textContent = "";
+  try { c.checked = (await api("api/opcje", { method: "POST", body: JSON.stringify({ samCF: chce }) })).samCF; }
+  catch (e) { c.checked = !chce; $("op-blad").textContent = e.message; }
+  c.disabled = false;
+  stanOpcji();
+  if (!$("pamiec").hidden) ruszSuwak();
+};
+
+async function graj() {
+  zajete(true);
+  $("graj").hidden = true;
+  $("ponow").hidden = true;
+  znaczek("trwa");
+  werdykt("Uruchamiam grę", "CurseForge otwiera paczkę. To trwa do 2 minut.");
+  try {
+    const o = await api("api/graj", { method: "POST" });
+    if (o.ruszyla) { znaczek("ok"); werdykt("Gra się włącza", "Okno Minecrafta pojawi się za chwilę."); }
+    else { znaczek("uwaga"); werdykt("Gra nie ruszyła", "Sprawdź komunikat w CurseForge i kliknij tam Play."); $("graj").hidden = false; }
+  } catch (e) {
+    znaczek("zle");
+    werdykt("Gra nie ruszyła", e.message);
+    $("graj").hidden = false;
+  }
+  $("ponow").hidden = false;
+  zajete(false);
 }
 
 // Pokazuje wynik sprawdzania: kroki odhaczają się po kolei, potem werdykt.
@@ -697,7 +841,7 @@ async function pokaz(s, odhaczaj) {
     plan.push(["gra", !g ? "uwaga" : g.dziala ? "ok" : "uwaga", !g ? "Brak adresu w liście" : g.dziala ? `Działa, ${g.online} z ${g.max} graczy` : "Nie odpowiada, mody i tak sprawdzę"]);
     if (!s.folder) plan.push(["inst", "uwaga", s.kandydaci.length ? "Wybierz z listy niżej" : "Nie znalazłem instancji"]);
     else {
-      plan.push(["inst", s.pamiec ? "uwaga" : "ok", s.instancja?.nazwa || ostatni(s.folder)]);
+      plan.push(["inst", s.pamiec && s.pamiec.ma && s.pamiec.ma < s.pamiec.zalecane ? "uwaga" : "ok", s.instancja?.nazwa || ostatni(s.folder)]);
       if (s.blad) plan.push(["mody", "zle", "Nie da się porównać"]);
       else plan.push(["mody", zmian ? "uwaga" : "ok", `${s.zgodne} z ${s.modowWPaczce} zgodnych`]);
     }
@@ -717,12 +861,13 @@ async function pokaz(s, odhaczaj) {
   if (moj !== numer) return;
 
   kartaSerwera(s);
+  kartaOpcji(s);
   kartaPamieci(s);
   const uwagi = s.uwagi || [];
   $("uwagi").replaceChildren(...uwagi.map(u => { const p = el("p"), ik = el("span", "ik"); ik.dataset.s = ""; ik.setAttribute("aria-hidden", "true"); ik.style.color = "var(--uwaga)"; ik.innerHTML = svgGlif("uwaga"); p.append(ik, u); return p; }));
   $("uwagi").hidden = !uwagi.length;
 
-  $("napraw").hidden = true; $("zip").hidden = true; $("ponow").hidden = false;
+  $("napraw").hidden = true; $("graj").hidden = true; $("zip").hidden = true; $("ponow").hidden = false;
   let dobrze = false;
   if (!s.paczka) {
     znaczek("zle");
@@ -741,11 +886,13 @@ async function pokaz(s, odhaczaj) {
     znaczek("uwaga");
     werdykt(`${zmian} ${odmiana(zmian, "mod", "mody", "modów")} do poprawy`,
       `${doPobrania ? mb(doPobrania) + " do pobrania. " : ""}Zamknij grę przed naprawą.`);
+    podpisNaprawy();
     $("napraw").hidden = false;
   } else {
     dobrze = true;
     znaczek("ok");
     werdykt(poNaprawie ? "Naprawione, możesz grać" : "Możesz grać", `Wszystkie ${s.modowWPaczce} ${odmiana(s.modowWPaczce, "mod się zgadza", "mody się zgadzają", "modów się zgadza")}.`);
+    $("graj").hidden = !s.graj;
   }
   kwiaty(dobrze);
   budujListe(s);
@@ -765,12 +912,14 @@ async function pokaz(s, odhaczaj) {
 }
 
 function zajete(tak) {
-  for (const b of document.querySelectorAll("#aplikacja button")) if (b.id !== "akt-przycisk") b.disabled = tak;
+  for (const b of document.querySelectorAll("#aplikacja button, #op-cf")) if (b.id !== "akt-przycisk") b.disabled = tak;
 }
 
 async function sprawdz() {
   zajete(true);
+  pamiecStan = null;
   numer++;
+  $("graj").hidden = true;
   znaczek("trwa");
   werdykt("Sprawdzam mody", "Porównuję Twoje mody z listą na serwerze.");
   zerujKroki();
@@ -833,6 +982,7 @@ $("napraw").onclick = async () => {
     await czekaj(900);
     $("postep").hidden = true;
     await pokaz(s, true);
+    if (s.samCF && !$("graj").hidden) return graj();
   } catch (e) {
     naprawiam = false;
     $("postep").hidden = true;
@@ -842,7 +992,10 @@ $("napraw").onclick = async () => {
   }
   zajete(false);
 };
+$("graj").onclick = graj;
 $("ponow").onclick = () => { poNaprawie = false; sprawdz(); };
+$("pamiec-suwak").oninput = () => { pamiecStan = null; ruszSuwak(); };
+$("pamiec-zapisz").onclick = zapiszPamiec;
 $("zmien").onclick = () => { $("formularz").hidden = false; $("obecna").hidden = true; $("kandydaci").querySelector("button")?.focus() || $("sciezka").focus(); };
 $("recznie").onsubmit = e => { e.preventDefault(); wybierzFolder($("sciezka").value); };
 
@@ -1038,6 +1191,7 @@ new EventSource("api/zdarzenia" + klucz).onmessage = e => {
     } else if (a.etap === "gotowe") gotowe();
     else if (a.etap === "blad") bladAkt(a.blad);
   }
+  if (naprawiam && p.trwa && p.etap) $("postep-tekst").textContent = p.etap;
   if (!naprawiam || !p.trwa || !p.razem) return;
   for (const w of wiersze.values()) if (w.typ === "odloz" && w.ik.dataset.s !== "ok") odhacz(w, "ok");
   for (const n of p.skonczone || []) { const w = wiersze.get(n); if (w && w.ik.dataset.s !== "ok") odhacz(w, "ok"); }
